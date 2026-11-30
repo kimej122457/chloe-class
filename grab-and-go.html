@@ -697,7 +697,7 @@ function layoutCards(p,fz0,wFixed,hFixed){
   else for(;;){ ch=hFixed||Math.round(fz*(opts.mode==='word'?1.32:1.45)); cw=wFixed||Math.max(...p.cards.filter(c=>!c.gone).map(c=>measure(c.text,fz)))+fz*1.2;
     const aw=pw-(opts.players===1?Math.round(240*U):Math.round(110*U)); cols=Math.max(1,Math.min(list.length,Math.floor((aw-gap)/(cw+gap)),opts.mode==='word'?3:99)); rows=Math.ceil(list.length/cols);
     if((rows*ch+(rows-1)*gap<=bottom-top&&(opts.mode!=='word'||cols>=Math.min(3,list.length)||opts.players===2))||fz<=14) break; fz-=2; if(wFixed){ wFixed=null; hFixed=null; } }
-  const off=Math.max(0,(bottom-top-(rows*ch+(rows-1)*gap))*(opts.mode==='sent'?0.4:0.3)); // 식당: 접시와 조금 띄움
+  const off=Math.max(0,(bottom-top-(rows*ch+(rows-1)*gap))*(opts.mode==='sent'?0.4:0.12)); // 식당: 접시와 조금 띄움
   if(opts.mode==='sent'){ const used=new Set(list.map(c=>c.seat).filter(x=>x!=null&&x<N)); for(const c of list){ if(c.seat==null||c.seat>=N||[...list].filter(d=>d.seat===c.seat).length>1&&list.indexOf(c)!==list.findIndex(d=>d.seat===c.seat)){ let i=0; while(used.has(i)) i++; c.seat=i; used.add(i); } } }
   list.forEach((c,i0)=>{ const i=opts.mode==='sent'?c.seat:i0, tot=opts.mode==='sent'?N:list.length, r=Math.floor(i/cols), k=i%cols, nIn=Math.min(cols,tot-r*cols), rowW=nIn*cw+(nIn-1)*gap;
     c.hx=p.x0+(pw-rowW)/2+k*(cw+gap)+cw/2; c.hy=top+off+r*(ch+gap)+ch/2; c.w=cw; c.h=ch; c.fz=fz;
@@ -757,7 +757,7 @@ function replaceCard(p,old){
   layoutCards(p); p.cards[i].x=p.cards[i].hx; p.cards[i].y=p.cards[i].hy;
 }
 // 식당 데스크: 손님은 카운터 뒤에 서 있고, 카운터 위 큰 접시에 음식을 올려 줌
-const deskTop=p=>{ const m=bgMap(p); return m.dy+582*m.s; };
+const deskTop=p=>{ const m=bgMap(p); return m.dy+582*m.s-(opts.mode==='word'?Math.round(H*0.07):0); }; // 식당: 손님·접시를 조금 위로
 const plate=p=>{ const pw=p.x1-p.x0, top=deskTop(p), st=seatOf(p), rx=Math.min(pw*0.17,165*U+10)*st.sc, ry=rx*0.3; return {x:p.x0+pw*st.fr, y:top+ry*0.25, r:rx, rx, ry}; };
 
 // ----- 🚂 단어 기차 (문장)
@@ -911,7 +911,7 @@ const bubFz=()=>Math.round(Math.min(80*U+8,H*0.12));
 const SEATX=[[0.5],[0.36,0.64],[0.3,0.5,0.7]], SEATS=[1,0.8,0.68];
 const seatOf=p=>{ const n=Math.max(1,Math.min(3,p.seatN||1)), i=Math.min(n-1,p.seatI||0); return {fr:SEATX[n-1][i],sc:SEATS[n-1]}; };
 function petBox(p){ const k=p.pk||'pet0', im=IM[k], top=deskTop(p), pw=p.x1-p.x0, st=seatOf(p), fz=bubFz()*(st.sc<1?0.85:1), room=fz*1.75+fz*0.5+14; // 머리 위 말풍선 자리
-  const h=Math.max(70*U,Math.min(H*0.35,(top-room)/0.94,pw*0.42)*st.sc), w=h*(im&&im.naturalWidth?im.naturalWidth/im.naturalHeight:0.9);
+  const h=Math.max(70*U,H*0.2*st.sc,Math.min(H*0.35,(top-room)/0.94,pw*0.42)*st.sc), w=h*(im&&im.naturalWidth?im.naturalWidth/im.naturalHeight:0.9);
   return {k,im,x:p.x0+pw*st.fr,bottom:top+h*0.06,w,h}; }
 function drawPet(p,now){ // 카운터에 앞발을 올린 손님
   const b=petBox(p); if(!ok(b.k)) return;
@@ -922,7 +922,7 @@ function drawPet(p,now){ // 카운터에 앞발을 올린 손님
   ctx.translate(b.x,b.bottom+jy); ctx.rotate(wob); ctx.scale(sc,sc); ctx.drawImage(b.im,-b.w/2,-b.h,b.w,b.h); ctx.restore();
 }
 function drawBubble(p,txt,now){ // 손님 머리 위 말풍선 — 길면 두 줄로 (위로 커짐)
-  const b=petBox(p), pw=p.x1-p.x0, st=seatOf(p), font=fontOf(txt), maxW=pw*((p.seatN||1)>=3?0.15:(p.seatN||1)===2?0.24:0.42), base=Math.round(bubFz()*(st.sc<1?0.85:1));
+  const b=petBox(p), pw=p.x1-p.x0, st=seatOf(p), font=fontOf(txt), maxW=pw*((p.seatN||1)>=3?0.15:(p.seatN||1)===2?0.24:0.42), base=Math.round(Math.min(bubFz()*(st.sc<1?0.85:1),Math.max(22,(b.bottom-b.h*0.94-10)/2.4)));
   let lines=[txt], fz=fit(txt,maxW,base,font);
   if(fz<base*0.8&&/\s/.test(txt)){ // 두 줄: " - " 앞뒤를 먼저, 아니면 가운데 띄어쓰기
     let k=txt.indexOf(' - '); let a,c;
