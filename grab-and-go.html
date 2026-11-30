@@ -130,6 +130,14 @@ ol.rank{border:3px solid #9ad9c0!important}ol.rank li.hi{background:#fff3c4!impo
     <label>이름</label>
     <div class="row names" style="justify-content:flex-start;margin-top:0"><input class="name" id="pn0" maxlength="200" placeholder="이름 · 여러 명은 쉼표로" style="min-width:min(520px,100%)"><input class="name" id="pn1" maxlength="200" placeholder="2P 이름 · 쉼표로" style="display:none;min-width:min(520px,100%)"></div>
     <label for="words" id="wordsLabel">단어 목록 · 한 줄에 하나씩 영어 - 뜻</label>
+    <div id="setBox" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px;padding:10px 12px;border-radius:16px;background:#f3efe6">
+      <b style="font-size:18px">📚 목록 보관함</b>
+      <select id="setSel" class="name" style="font-size:16px;padding:7px 10px;min-width:180px;flex:1"></select>
+      <button class="opt" type="button" id="setSave" style="margin:0;font-size:15px;padding:7px 12px">💾 저장</button>
+      <button class="opt" type="button" id="setFile" style="margin:0;font-size:15px;padding:7px 12px">📂 파일</button>
+      <button class="opt" type="button" id="setDel" style="margin:0;font-size:15px;padding:7px 12px">🗑</button>
+      <input type="file" id="setFileIn" accept=".txt,.csv,text/plain" multiple style="display:none">
+    </div>
     <div class="row" style="margin:0 0 8px"><button class="opt" id="ocrBtn" type="button">📷 캡처·사진으로 불러오기</button><span class="note" style="align-self:center">캡처한 뒤 이 화면에서 Ctrl+V 해도 돼요</span></div>
     <input type="file" id="ocrFile" accept="image/*" style="display:none">
     <p class="note" id="ocrMsg" style="min-height:0"></p>
@@ -281,7 +289,7 @@ function loadList(){ let v=null; try{ v=localStorage.getItem(SKEY()); }catch(e){
 loadList();
 document.querySelectorAll('.row[data-k]').forEach(row=>row.addEventListener('click', e=>{
   const b=e.target.closest('.opt'); if(!b) return;
-  const k=row.dataset.k; if(k==='mode'&&b.dataset.v!==opts.mode){ try{ localStorage.setItem(SKEY(),$('words').value); }catch(e){} }
+  const k=row.dataset.k; if(k==='mode'&&b.dataset.v!==opts.mode){ setTimeout(()=>{ try{ curSet=''; fillSets(); }catch(e){} },0); try{ localStorage.setItem(SKEY(),$('words').value); }catch(e){} }
   row.querySelectorAll('.opt').forEach(x=>x.classList.remove('on')); b.classList.add('on');
   try{ setTimeout(saveOpts,0); }catch(e){}
   opts[k] = (k==='dir'||k==='cam'||k==='mode'||k==='ctrl'||k==='voice'||k==='order'||k==='show'||k==='review'||k==='diff'||k==='twocam') ? b.dataset.v : Number(b.dataset.v); sfx.click();
@@ -1273,16 +1281,32 @@ $('againBtn').addEventListener('click',()=>{ resize(); startGame(); });
 function goNewPerson(){ turn=0; $('end').classList.add('hide'); $('setup').classList.remove('hide'); $('pn0').value=''; $('pn1').value=''; $('msg').textContent=''; const c=document.querySelector('#setup .card'); if(c) c.scrollTop=0; setTimeout(()=>$('pn0').focus(),50); }
 $('turnBtn').addEventListener('click',()=>{ if(turnsLeft()){ turn++; resize(); startGame(); } else if($('turnBtn').dataset.read){ $('end').classList.add('hide'); openPPT('after'); } else goNewPerson(); });
 $('backBtn').addEventListener('click',()=>{ $('end').classList.add('hide'); $('setup').classList.remove('hide'); });
+// 반·게임별 보관함: { 이름: 목록 글 }
+const SETK=()=>'cc_sets_'+opts.mode+CK();
+function loadSets(){ try{ const o=JSON.parse(localStorage.getItem(SETK())||'{}'); return o&&typeof o==='object'?o:{}; }catch(e){ return {}; } }
+function saveSets(o){ try{ localStorage.setItem(SETK(),JSON.stringify(o)); return true; }catch(e){ $('msg').textContent='저장 공간이 부족해요. 안 쓰는 목록을 지워 주세요.'; return false; } }
+let curSet='';
+function fillSets(){ const o=loadSets(), names=Object.keys(o).sort((a,b)=>a.localeCompare(b,'ko',{numeric:true})), sel=$('setSel');
+  sel.innerHTML='<option value="">— 저장한 목록 '+names.length+'개 —</option>'+names.map(n=>`<option>${n.replace(/[<>&]/g,'')}</option>`).join(''); sel.value=names.includes(curSet)?curSet:''; }
+$('setSel').addEventListener('change',e=>{ const n=e.target.value; if(!n) return; const o=loadSets(); if(o[n]==null) return; curSet=n; $('words').value=o[n]; try{ localStorage.setItem(SKEY(),o[n]); }catch(err){} $('msg').textContent=`📚 '${n}' 목록을 불러왔어요.`; });
+$('setSave').addEventListener('click',()=>{ const txt=$('words').value.trim(); if(!txt){ $('msg').textContent='저장할 목록이 비어 있어요.'; return; }
+  const n=(prompt('목록 이름 (예: Jungle Book Ch.1, Lesson 3)',curSet||'')||'').trim().slice(0,30); if(!n) return; const o=loadSets();
+  if(o[n]!=null&&n!==curSet&&!confirm(`'${n}' 목록이 이미 있어요. 덮어쓸까요?`)) return; o[n]=txt; if(saveSets(o)){ curSet=n; fillSets(); $('msg').textContent=`💾 '${n}'으로 저장했어요.`; } });
+$('setDel').addEventListener('click',()=>{ const n=$('setSel').value; if(!n){ $('msg').textContent='지울 목록을 먼저 골라 주세요.'; return; } if(!confirm(`'${n}' 목록을 지울까요?`)) return; const o=loadSets(); delete o[n]; saveSets(o); curSet=''; fillSets(); $('msg').textContent=`🗑 '${n}' 목록을 지웠어요.`; });
+$('setFile').addEventListener('click',()=>$('setFileIn').click());
+$('setFileIn').addEventListener('change',async e=>{ const fs2=[...(e.target.files||[])]; if(!fs2.length) return; const o=loadSets(); let last='';
+  for(const f of fs2){ const txt=(await f.text()).replace(/\r/g,'').trim(); if(!txt) continue; const n=f.name.replace(/\.[^.]+$/,'').slice(0,30); o[n]=txt; last=n; }
+  e.target.value=''; if(!last) return; if(saveSets(o)){ curSet=last; fillSets(); $('words').value=o[last]; try{ localStorage.setItem(SKEY(),o[last]); }catch(err){} $('msg').textContent=`📂 파일 ${fs2.length}개를 보관함에 넣었어요.`; } });
 function fillClasses(){ const sel=$('classSel'), cur=curClass(); sel.innerHTML=classList().map(c=>`<option>${c.replace(/[<>&]/g,'')}</option>`).join('')+'<option value="__del">🗑 이 반 지우기…</option>'; sel.value=cur; }
-function switchClass(c){ try{ localStorage.setItem('cc_class',c); }catch(e){} fillClasses(); loadList(); try{ prog=loadProg(); }catch(e){}
+function switchClass(c){ try{ localStorage.setItem('cc_class',c); }catch(e){} fillClasses(); loadList(); curSet=''; fillSets(); try{ prog=loadProg(); }catch(e){}
   try{ const last=JSON.parse(localStorage.getItem(RKf()+'_names')||'[]'); $('pn0').value=last[0]||''; $('pn1').value=last[1]||''; }catch(e){} $('msg').textContent=`🏫 ${c} 기록을 열었어요.`; }
 $('classSel').addEventListener('change',e=>{ const v=e.target.value;
   if(v==='__del'){ const c=curClass(), list=classList(); if(list.length<=1){ $('msg').textContent='반이 하나뿐이라 지울 수 없어요.'; fillClasses(); return; }
-    if(confirm(`'${c}' 반을 목록에서 지울까요? (그 반의 순위·손님 기록도 함께 지워져요)`)){ try{ ['word','sent'].forEach(m=>{ localStorage.removeItem('rank_drag_'+m+CK()); localStorage.removeItem('rank_drag_'+m+CK()+'_names'); }); localStorage.removeItem('drag_prog_v1'+CK()); localStorage.removeItem('dragWords'+CK()); localStorage.removeItem('dragSents'+CK());
+    if(confirm(`'${c}' 반을 목록에서 지울까요? (그 반의 순위·손님 기록도 함께 지워져요)`)){ try{ ['word','sent'].forEach(m=>{ localStorage.removeItem('rank_drag_'+m+CK()); localStorage.removeItem('rank_drag_'+m+CK()+'_names'); }); localStorage.removeItem('drag_prog_v1'+CK()); localStorage.removeItem('dragWords'+CK()); localStorage.removeItem('cc_sets_word'+CK()); localStorage.removeItem('cc_sets_sent'+CK()); localStorage.removeItem('dragSents'+CK());
       localStorage.setItem('cc_classes',JSON.stringify(list.filter(x=>x!==c))); }catch(e){} switchClass(classList()[0]); } else fillClasses(); return; }
   switchClass(v); });
 $('classAdd').addEventListener('click',()=>{ const n=(prompt('새 반 이름 (예: LSC2-2C, 월수 3시반)')||'').trim().slice(0,20); if(!n) return; const list=classList(); if(!list.includes(n)){ list.push(n); try{ localStorage.setItem('cc_classes',JSON.stringify(list)); }catch(e){} } switchClass(n); });
-fillClasses(); if(location.protocol==='file:') $('homeBtn').style.display='none';
+fillClasses(); fillSets(); if(location.protocol==='file:') $('homeBtn').style.display='none';
 $('stopBtn').addEventListener('click',()=>{ if(phase==='play'){ setPause(false); endAt=0; } });
 function setPause(v){ if(phase!=='play'&&v) return; paused=v; $('pauseScreen').classList.toggle('hide',!v); $('pauseBtn').textContent=v?'▶':'⏸'; if(v){ bgmStop(); try{ speechSynthesis.cancel(); }catch(e){} } else if(musicOn&&phase==='play') bgmStart(); }
 $('pauseBtn').addEventListener('click',()=>setPause(!paused));
