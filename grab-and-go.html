@@ -367,7 +367,7 @@ $('musicBtn').addEventListener('click',()=>{ musicOn=!musicOn; $('musicBtn').tex
 
 // ---------- 카메라 + 손 인식 ----------
 let handSt=[], detFresh=false, detT=0;
-let hands2=null, lastVT2=-1; const video2=document.getElementById('v2'); const twoCam=()=>{ try{ const a=document.getElementById('camSel0').value, b=document.getElementById('camSel1').value; return opts.players===2&&opts.twocam==='on'&&!!a&&!!b&&a!==b; }catch(e){ return false; } }; // 서로 다른 카메라 2대일 때만
+let hands2=null, lastVT2=-1, cam2Err=''; const video2=document.getElementById('v2'); const twoCam=()=>{ if(cam2Err) return false; try{ const a=document.getElementById('camSel0').value, b=document.getElementById('camSel1').value; return opts.players===2&&opts.twocam==='on'&&!!a&&!!b&&a!==b; }catch(e){ return false; } }; // 서로 다른 카메라 2대일 때만
 let hands=null, camOK=false, lastVT=-1, lastDet=0, tips=[], lastTips=[];
 let camErr='';
 async function initCamera(){
@@ -375,11 +375,16 @@ async function initCamera(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ camErr='이 화면에서는 카메라를 쓸 수 없어요. 파일을 내려받아 노트북의 크롬 브라우저로 직접 열어 주세요. (Claude 앱 미리보기·카톡 미리보기 안에서는 카메라가 막혀 있어요)'; return false; }
   try{
     const two=twoCam();
-    const vc=id=>({width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60},...(id?{deviceId:{exact:id}}:{facingMode:'user'})});
-    if(!video.srcObject){ const stream=await navigator.mediaDevices.getUserMedia({video:vc(two?$('camSel0').value:null),audio:false}); video.srcObject=stream; }
+    // 카메라 2대는 같은 USB 길을 나눠 쓰니까 화질을 낮춰서(640×480, 30fps) 둘 다 켜지게
+    const vc=id=>(two?{width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30}}:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}});
+    const devOf=v=>{ try{ return v.srcObject.getVideoTracks()[0].getSettings().deviceId; }catch(e){ return ''; } };
+    const stopV=v=>{ try{ v.srcObject.getTracks().forEach(x=>x.stop()); }catch(e){} v.srcObject=null; };
+    if(two&&video.srcObject&&devOf(video)!==$('camSel0').value) stopV(video);
+    if(video2.srcObject&&(!two||devOf(video2)!==$('camSel1').value)) stopV(video2);
+    if(!video.srcObject){ const id=two?$('camSel0').value:null; const stream=await navigator.mediaDevices.getUserMedia({video:{...vc(),...(id?{deviceId:{exact:id}}:{facingMode:'user'})},audio:false}); video.srcObject=stream; }
     await video.play();
-    if(two&&!video2.srcObject){ const st2=await navigator.mediaDevices.getUserMedia({video:vc($('camSel1').value),audio:false}); video2.srcObject=st2; }
-    if(two) await video2.play();
+    if(two){ try{ if(!video2.srcObject){ const st2=await navigator.mediaDevices.getUserMedia({video:{...vc(),deviceId:{exact:$('camSel1').value}},audio:false}); video2.srcObject=st2; } await video2.play(); }
+      catch(e2){ console.log(e2); cam2Err=e2.name==='NotReadableError'?'2P 카메라를 켜지 못했어요. 두 카메라를 컴퓨터 양쪽의 다른 USB 포트에 꽂아 주세요.':'2P 카메라를 켜지 못했어요 ('+e2.name+').'; } }
   }catch(e){ console.log(e);
     camErr = e.name==='NotAllowedError' ? '카메라 권한이 차단되어 있어요. 주소창 왼쪽 자물쇠(또는 ⓘ) 아이콘 → 카메라 → 허용으로 바꾼 뒤 새로고침해 주세요.'
       : e.name==='NotReadableError'||e.name==='AbortError' ? '다른 프로그램이나 다른 탭에서 카메라를 쓰고 있어요. 줌·카메라 앱·이전 게임 탭을 닫고 다시 시작해 주세요.'
@@ -1033,9 +1038,9 @@ function draw(now,dt){
   for(const f of texts){ if(f.delay>0) continue; ctx.globalAlpha=Math.min(1,f.t*2); if(f.tm===undefined) f.tm=f.t; let sz=f.size*(f.big?1+Math.max(0,f.t-(f.tm-0.3))*1.5:1); ctx.font=`${sz}px 'Lilita One', Jua`; const tw=ctx.measureText(f.txt).width; if(tw>W*0.92) sz*=W*0.92/tw; outlined(f.txt,f.x,f.y,sz,f.col); }
   ctx.globalAlpha=1;
   if(opts.cam==='small' && camOK && video.readyState>=2){
-    const pw=Math.min(opts.players===2?150:200,W*0.16), ph=pw*(video.videoHeight/video.videoWidth||0.5625), px=opts.players===2?12:Math.round(10+timerW()+14), py=opts.players===2?H-ph-Math.round(56*U)-28:12; // 1인은 시계 오른쪽 옆
+    const pw=Math.min(opts.players===2?130:200,W*(opts.players===2?0.09:0.16)), ph=pw*(video.videoHeight/video.videoWidth||0.5625), px=opts.players===2?Math.round(W/2-pw-6):Math.round(10+timerW()+14), py=opts.players===2?Math.round(hudH()*0.95)+18:12; // 1인은 시계 오른쪽 옆 · 2인은 가운데 시계 아래 (보기 카드를 가리지 않게)
     ctx.save(); rr(px,py,pw,ph,12); ctx.clip(); ctx.translate(px+pw,py); ctx.scale(-1,1); ctx.drawImage(video,0,0,pw,ph); ctx.restore(); rr(px,py,pw,ph,12); fs();
-    if(twoCam()&&video2.readyState>=2){ const qx=W-pw-12, ph2=pw*(video2.videoHeight/video2.videoWidth||0.5625); ctx.save(); rr(qx,py,pw,ph2,12); ctx.clip(); ctx.translate(qx+pw,py); ctx.scale(-1,1); ctx.drawImage(video2,0,0,pw,ph2); ctx.restore(); rr(qx,py,pw,ph2,12); fs(); }
+    if(twoCam()&&video2.readyState>=2){ const qx=Math.round(W/2+6), ph2=pw*(video2.videoHeight/video2.videoWidth||0.5625); ctx.save(); rr(qx,py,pw,ph2,12); ctx.clip(); ctx.translate(qx+pw,py); ctx.scale(-1,1); ctx.drawImage(video2,0,0,pw,ph2); ctx.restore(); rr(qx,py,pw,ph2,12); fs(); }
   }
   for(const s of trail){ drawStar(s.x,s.y,7*s.life/0.35+2,s.life*10,'#ffd23f'); }
   for(const t of tips){ if(!t.main) continue;
@@ -1263,7 +1268,7 @@ function finish(){
 }
 let mouseOK=false;
 $('startBtn').addEventListener('click',async()=>{
-  turn=0;
+  turn=0; cam2Err='';
   let fsWait=null; try{ if(!document.fullscreenElement&&matchMedia('(pointer:fine)').matches) fsWait=document.documentElement.requestFullscreen().catch(()=>{}); }catch(e){}
   if(opts.mode==='word'){ words=parseWords($('words').value); if(words.length<3){ $('msg').textContent='단어를 3개 이상 넣어 주세요. (형식: apple - 사과)'; return; } }
   else { sents=parseSents($('words').value); if(!sents.length){ $('msg').textContent='두 단어 이상인 문장을 1개 이상 넣어 주세요. (형식: I like apples. = 나는 사과를 좋아한다.)'; return; } }
@@ -1274,7 +1279,7 @@ $('startBtn').addEventListener('click',async()=>{
   if(opts.ctrl==='touch'){ $('msg').textContent=''; await document.fonts.ready; resize(); startGame(); return; }
   $('msg').textContent='카메라와 손 인식을 준비하고 있어요… (처음엔 몇 초 걸려요)'; $('startBtn').disabled=true;
   const ok=await initCamera(); $('startBtn').disabled=false;
-  if(!ok){ $('msg').textContent=camErr+' — 마우스·터치로 시작할게요.'; } else $('msg').textContent='';
+  if(!ok){ $('msg').textContent=camErr+' — 마우스·터치로 시작할게요.'; } else $('msg').textContent=cam2Err?cam2Err+' 지금은 카메라 1대로 해요.':'';
   await document.fonts.ready; resize(); startGame();
 });
 $('againBtn').addEventListener('click',()=>{ resize(); startGame(); });
