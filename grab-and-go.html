@@ -181,6 +181,14 @@ ol.rank{border:3px solid #9ad9c0!important}ol.rank li.hi{background:#fff3c4!impo
         <div class="row" style="margin:6px 0 0"><button class="opt" type="button" id="camRefresh" style="margin:0;font-size:15px;padding:6px 14px">🔄 카메라 다시 찾기</button></div>
       </div>
     </div>
+    <div id="pvBox" style="margin:12px 0 0;text-align:center">
+      <button class="opt" type="button" id="pvBtn" style="margin:0">📷 카메라 미리 보기</button>
+      <div id="pvWrap" style="display:none;gap:10px;justify-content:center;margin-top:10px;flex-wrap:wrap">
+        <div style="flex:1;min-width:200px;max-width:420px"><div id="pvLab0" style="font-size:16px;color:#e0306f"></div><video id="pv0" playsinline muted autoplay style="display:block;width:100%;border-radius:16px;border:4px solid #5d4a6e;transform:scaleX(-1);background:#222"></video></div>
+        <div id="pvCol1" style="flex:1;min-width:200px;max-width:420px;display:none"><div style="font-size:16px;color:#1f7fe0">2P 카메라</div><video id="pv1" playsinline muted autoplay style="display:block;width:100%;border-radius:16px;border:4px solid #5d4a6e;transform:scaleX(-1);background:#222"></video></div>
+      </div>
+      <p class="note" id="pvMsg" style="text-align:center;min-height:0;margin:6px 0 0"></p>
+    </div>
     <button class="go" id="startBtn">START!</button>
     <p class="msg" id="msg"></p>
     <p class="note" style="text-align:center">카메라 손 인식과 마우스·터치가 함께 돼요. 카메라가 없거나 막혀 있으면 마우스·터치로만 해요.</p>
@@ -1272,7 +1280,7 @@ function finish(){
 }
 let mouseOK=false;
 $('startBtn').addEventListener('click',async()=>{
-  turn=0; cam2Err='';
+  turn=0; cam2Err=''; if(pvOn) hidePreview();
   let fsWait=null; try{ if(!document.fullscreenElement&&matchMedia('(pointer:fine)').matches) fsWait=document.documentElement.requestFullscreen().catch(()=>{}); }catch(e){}
   if(opts.mode==='word'){ words=parseWords($('words').value); if(words.length<3){ $('msg').textContent='단어를 3개 이상 넣어 주세요. (형식: apple - 사과)'; return; } }
   else { sents=parseSents($('words').value); if(!sents.length){ $('msg').textContent='두 단어 이상인 문장을 1개 이상 넣어 주세요. (형식: I like apples. = 나는 사과를 좋아한다.)'; return; } }
@@ -1319,6 +1327,30 @@ $('classSel').addEventListener('change',e=>{ const v=e.target.value;
   switchClass(v); });
 $('classAdd').addEventListener('click',()=>{ const n=(prompt('새 반 이름 (예: LSC2-2C, 월수 3시반)')||'').trim().slice(0,20); if(!n) return; const list=classList(); if(!list.includes(n)){ list.push(n); try{ localStorage.setItem('cc_classes',JSON.stringify(list)); }catch(e){} } switchClass(n); });
 fillClasses(); fillSets(); if(location.protocol==='file:') $('homeBtn').style.display='none';
+// 카메라 미리 보기: 게임과 같은 카메라를 미리 켜 두고, START 하면 그대로 이어서 써요
+async function openStreams(){ const two=twoCam();
+  const vc=()=>(two?{width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30}}:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}});
+  const devOf=v=>{ try{ return v.srcObject.getVideoTracks()[0].getSettings().deviceId; }catch(e){ return ''; } };
+  const stopV=v=>{ try{ v.srcObject.getTracks().forEach(x=>x.stop()); }catch(e){} v.srcObject=null; };
+  if(video.srcObject&&two&&devOf(video)!==$('camSel0').value) stopV(video);
+  if(video2.srcObject&&(!two||devOf(video2)!==$('camSel1').value)) stopV(video2);
+  if(!video.srcObject){ const id=two?$('camSel0').value:null; video.srcObject=await navigator.mediaDevices.getUserMedia({video:{...vc(),...(id?{deviceId:{exact:id}}:{facingMode:'user'})},audio:false}); }
+  await video.play().catch(()=>{});
+  let err2='';
+  if(two){ try{ if(!video2.srcObject) video2.srcObject=await navigator.mediaDevices.getUserMedia({video:{...vc(),deviceId:{exact:$('camSel1').value}},audio:false}); await video2.play().catch(()=>{}); }catch(e){ err2='2P 카메라를 켜지 못했어요 — 두 카메라를 컴퓨터 양쪽의 다른 USB 포트에 꽂아 주세요.'; } }
+  return {two,err2}; }
+let pvOn=false;
+async function showPreview(){ const m=$('pvMsg'); m.textContent='카메라를 켜는 중…';
+  try{ const {two,err2}=await openStreams(); pvOn=true;
+    $('pvWrap').style.display='flex'; $('pv0').srcObject=video.srcObject; $('pvLab0').textContent=two?'1P 카메라':'카메라';
+    $('pvCol1').style.display=two&&video2.srcObject?'':'none'; if(two&&video2.srcObject) $('pv1').srcObject=video2.srcObject;
+    $('pvBtn').textContent='📷 미리 보기 닫기'; m.textContent=err2||'손바닥을 펴서 화면 가운데에 잘 보이는지 확인해 보세요.';
+  }catch(e){ m.textContent=e.name==='NotAllowedError'?'카메라 권한이 차단되어 있어요. 주소창 왼쪽 아이콘에서 카메라를 허용해 주세요.':'카메라를 켜지 못했어요 ('+e.name+').'; } }
+function hidePreview(){ pvOn=false; $('pvWrap').style.display='none'; $('pv0').srcObject=null; $('pv1').srcObject=null; $('pvBtn').textContent='📷 카메라 미리 보기'; $('pvMsg').textContent=''; }
+$('pvBtn').addEventListener('click',()=>pvOn?hidePreview():showPreview());
+['camSel0','camSel1'].forEach(id=>$(id).addEventListener('change',()=>{ if(pvOn) showPreview(); }));
+document.querySelector('.row[data-k="twocam"]').addEventListener('click',()=>setTimeout(()=>{ if(pvOn) showPreview(); },400));
+document.querySelector('.row[data-k="players"]').addEventListener('click',()=>setTimeout(()=>{ if(pvOn) showPreview(); },50));
 $('stopBtn').addEventListener('click',()=>{ if(phase==='play'){ setPause(false); endAt=0; } });
 function setPause(v){ if(phase!=='play'&&v) return; paused=v; $('pauseScreen').classList.toggle('hide',!v); $('pauseBtn').textContent=v?'▶':'⏸'; if(v){ bgmStop(); try{ speechSynthesis.cancel(); }catch(e){} } else if(musicOn&&phase==='play') bgmStart(); }
 $('pauseBtn').addEventListener('click',()=>setPause(!paused));
