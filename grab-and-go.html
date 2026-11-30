@@ -663,12 +663,12 @@ function layoutCards(p,fz0,wFixed,hFixed){
   if(!list.length) return;
   const N=opts.mode==='sent'?(p.tileN||(p.tileN=Math.min(TILE_MAX(),p.cards.length))):list.length;
   let fz=fz0||(opts.mode==='sent'?tileFont():cardFont()), cw, ch, cols, rows;
-  if(!wFixed){ const aw0=pw-(opts.players===1?Math.round(240*U):Math.round(240*U)), mw=f=>Math.max(...(opts.players===2&&opts.mode==='word'?players.flatMap(q=>q.cards):p.cards).filter(c=>!c.gone).map(c=>measure(c.text,f)))+f*1.2; let bestF=14,bestC=1;
-    for(let k=(opts.mode==='word'&&opts.players===1?Math.min(N,4):1);k<=Math.min(N,opts.mode==='word'?4:99);k++){ const r=Math.ceil(N/k); let f=fz; while(f>14&&(k*mw(f)+(k-1)*gap>aw0||r*f*1.45+(r-1)*gap>bottom-top)) f-=2; if(f>bestF||k===Math.min(N,4)&&opts.mode==='word'&&opts.players===1){ bestF=Math.max(f,14); bestC=k; } }
+  if(!wFixed){ const aw0=pw-(opts.players===1?Math.round(240*U):Math.round(110*U)), mw=f=>Math.max(...(opts.players===2&&opts.mode==='word'?players.flatMap(q=>q.cards):p.cards).filter(c=>!c.gone).map(c=>measure(c.text,f)))+f*1.2; let bestF=14,bestC=1;
+    for(let k=(opts.mode==='word'?Math.min(N,4):1);k<=Math.min(N,opts.mode==='word'?4:99);k++){ const r=Math.ceil(N/k); let f=fz; while(f>14&&(k*mw(f)+(k-1)*gap>aw0||r*f*1.45+(r-1)*gap>bottom-top)) f-=2; if(f>bestF||k===Math.min(N,4)&&opts.mode==='word'){ bestF=Math.max(f,14); bestC=k; } }
     fz=bestF; ch=Math.round(fz*1.45); cw=mw(fz); cols=bestC; rows=Math.ceil(N/cols);
     if(opts.mode==='word'){ const room=(bottom-top-(rows-1)*gap)/rows; ch=Math.round(Math.min(room,Math.max(fz*1.45,cardFont()*1.45))); fz=Math.min(Math.round(ch/1.45),Math.round(fz*1.12)); while(fz>14&&cols*mw(fz)+(cols-1)*gap>aw0) fz-=2; cw=mw(fz); } }
   else for(;;){ ch=hFixed||Math.round(fz*(opts.mode==='word'?1.32:1.45)); cw=wFixed||Math.max(...p.cards.filter(c=>!c.gone).map(c=>measure(c.text,fz)))+fz*1.2;
-    const aw=pw-(opts.players===1?Math.round(240*U):Math.round(240*U)); cols=Math.max(1,Math.min(list.length,Math.floor((aw-gap)/(cw+gap)),opts.mode==='word'?3:99)); rows=Math.ceil(list.length/cols);
+    const aw=pw-(opts.players===1?Math.round(240*U):Math.round(110*U)); cols=Math.max(1,Math.min(list.length,Math.floor((aw-gap)/(cw+gap)),opts.mode==='word'?3:99)); rows=Math.ceil(list.length/cols);
     if((rows*ch+(rows-1)*gap<=bottom-top&&(opts.mode!=='word'||cols>=Math.min(3,list.length)||opts.players===2))||fz<=14) break; fz-=2; if(wFixed){ wFixed=null; hFixed=null; } }
   const off=Math.max(0,(bottom-top-(rows*ch+(rows-1)*gap))*(opts.mode==='sent'?0.4:0.3)); // 식당: 접시와 조금 띄움
   if(opts.mode==='sent'){ const used=new Set(list.map(c=>c.seat).filter(x=>x!=null&&x<N)); for(const c of list){ if(c.seat==null||c.seat>=N||[...list].filter(d=>d.seat===c.seat).length>1&&list.indexOf(c)!==list.findIndex(d=>d.seat===c.seat)){ let i=0; while(used.has(i)) i++; c.seat=i; used.add(i); } } }
@@ -784,8 +784,8 @@ function drop(g){
   if(opts.mode==='word'){
     if(c.y>c.hy-c.h*0.5||!p.cust||!p.cust.length) return; // 위로 들어 올렸을 때만
     let hit=-1, hd=1e9;
-    p.cust.forEach((cu,k)=>{ if(cu.served) return; withSeat(p,k,()=>{ const pl=plate(p), pb=petBox(p), ex=(c.x-pl.x)/(pl.rx*1.2), ey=(c.y-pl.y)/(pl.ry*2.6);
-      const onPlate=ex*ex+ey*ey<=1, onPet=Math.abs(c.x-pb.x)<=pb.w*0.55&&c.y>=pb.bottom-pb.h*1.05&&c.y<=pb.bottom+pl.ry;
+    p.cust.forEach((cu,k)=>{ if(cu.served) return; withSeat(p,k,()=>{ const pl=plate(p), pb=petBox(p), ex=(c.x-pl.x)/(pl.rx*1.5), ey=(c.y-pl.y)/(pl.ry*3.4);
+      const zw=dropHalfW(p,pb,pl), onPlate=ex*ex+ey*ey<=1, onPet=Math.abs(c.x-pl.x)<=zw&&c.y>=pb.bottom-pb.h*1.15&&c.y<=pl.y+pl.ry*2.2;
       if(onPlate||onPet){ const d=Math.abs(c.x-pl.x); if(d<hd){ hd=d; hit=k; } } }); });
     if(hit<0) return; // 접시나 손님에게 가져갔을 때만
     const cu=p.cust[hit], pl=withSeat(p,hit,()=>plate(p));
@@ -948,7 +948,7 @@ function draw(now,dt){
       ctx.beginPath(); ctx.ellipse(pl.x,pl.y+pl.ry*0.18,pl.rx*1.02,pl.ry*1.02,0,0,7); ctx.fillStyle='#00000022'; ctx.fill();
       ctx.beginPath(); ctx.ellipse(pl.x,pl.y,pl.rx,pl.ry,0,0,7); fs('#ffffff'); ctx.beginPath(); ctx.ellipse(pl.x,pl.y,pl.rx*0.7,pl.ry*0.66,0,0,7); ctx.lineWidth=Math.max(2,LW*0.6); ctx.strokeStyle='#d6cbb8'; ctx.stroke();
       if(cu.served) drawPay(pl,cu.coinT||0);
-      if(anyHeld&&!cu.served){ const pb=petBox(p), hw=Math.max(pb.w*0.58,pl.rx*1.18)*(1+0.03*Math.sin(now/150)), t=pb.bottom-pb.h*1.02, bt=pl.y+pl.ry*1.45;
+      if(anyHeld&&!cu.served){ const pb=petBox(p), hw=dropHalfW(p,pb,pl)*(1+0.03*Math.sin(now/150)), t=pb.bottom-pb.h*1.15, bt=pl.y+pl.ry*2.2;
         ctx.setLineDash([LW*2.2,LW*1.8]); rr(pl.x-hw,t,hw*2,bt-t,40*U); ctx.fillStyle='#ff3d7f14'; ctx.fill(); ctx.lineWidth=LW*1.2; ctx.strokeStyle='#ff3d7f'; ctx.stroke(); ctx.setLineDash([]); } }));
     } else {
       for(const y of (p.rails||[])) rails(p,y+4*U);
@@ -1092,6 +1092,9 @@ function drawPay(pl,t){ const pop=Math.min(1,t/0.25), r=pl.ry*0.62*(0.5+0.5*pop)
   ctx.restore();
   coin(pl.x-pl.rx*0.28,pl.y+pl.ry*0.05,r); coin(pl.x-pl.rx*0.12,pl.y-pl.ry*0.12,r);
   if(t<0.9){ const k=t/0.9; ctx.save(); ctx.globalAlpha=1-k; coin(pl.x,pl.y-pl.ry*1.5-k*pl.ry*3,r*1.1); ctx.restore(); } }
+
+// 카드를 놓아도 되는 범위의 반폭: 손님·접시보다 넉넉하게, 옆 손님 자리와는 겹치지 않게
+function dropHalfW(p,pb,pl){ const n=Math.max(1,p.seatN||1), pw=p.x1-p.x0, seatGap=n>1?pw*0.2:pw; return Math.min(Math.max(pb.w*0.75,pl.rx*1.45),seatGap*0.48); }
 
 loadList();
 // 📷 캡처한 단어장 그림에서 글자를 읽어 목록으로 바꿈 (처음 한 번은 인식 프로그램을 받느라 조금 걸림)
