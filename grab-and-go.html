@@ -811,9 +811,8 @@ function drop(g){
   if(opts.mode==='word'){
     if(c.y>c.hy-c.h*0.5||!p.cust||!p.cust.length) return; // 위로 들어 올렸을 때만
     let hit=-1, hd=1e9;
-    p.cust.forEach((cu,k)=>{ if(cu.served) return; withSeat(p,k,()=>{ const pl=plate(p), pb=petBox(p), ex=(c.x-pl.x)/(pl.rx*1.5), ey=(c.y-pl.y)/(pl.ry*3.4);
-      const zw=dropHalfW(p,pb,pl), onPlate=ex*ex+ey*ey<=1, onPet=Math.abs(c.x-pl.x)<=zw&&c.y>=pb.bottom-pb.h*1.15&&c.y<=pl.y+pl.ry*2.2;
-      if(onPlate||onPet){ const d=Math.abs(c.x-pl.x); if(d<hd){ hd=d; hit=k; } } }); });
+    if(c.y>dropLine(p)) return; // 화면 위쪽(접시 근처~그 위)으로 올렸을 때만
+    p.cust.forEach((cu,k)=>{ if(cu.served) return; withSeat(p,k,()=>{ const pl=plate(p), d=Math.abs(c.x-pl.x); if(d<hd){ hd=d; hit=k; } }); });
     if(hit<0) return; // 접시나 손님에게 가져갔을 때만
     const cu=p.cust[hit], pl=withSeat(p,hit,()=>plate(p));
     if(c.wd===cu.target){ c.gone=true; cu.served=true; cu.jump=1; cu.mood='happy'; cu.moodT=1; burst(pl.x,pl.y,'#ffd23f',true); cu.coinT=0; sfx.gold&&sfx.gold();
@@ -828,7 +827,7 @@ function drop(g){
   } else {
     // 선로 쪽(승강장보다 위)으로 가져오기만 하면, 다음 빈칸에 알아서 연결
     const best=p.slots.find(s=>!s.fill); if(!best||p.tstate==='out'||p.tstate==='show') return;
-    const zoneBottom=Math.max(...p.slots.map(s=>s.y+s.h*0.5))+p.ch*0.5;
+    const zoneBottom=Math.max(Math.max(...p.slots.map(s=>s.y+s.h*0.5))+p.ch*0.5,H*0.55);
     if(c.y>zoneBottom||c.y>c.hy-c.h*0.6) return;
     if(best.w===c.text){ best.fill=c; c.locked=true; c.held=false; c.w=best.w2; c.h=best.h; c.fz=p.tfz; p.missCur=0; p.qT=performance.now(); refillTiles(p); sfx.clank(); burst(best.x+p.tx,best.y,c.col,true);
       layoutCards(p);
@@ -868,6 +867,11 @@ function handInput(now){
     for(const h of prev) if(!h.used){ if(h.g&&tn-h.seen<600) out.push(h); else if(h.g){ h.g.c.held=false; } }
     hgs=out;
     for(const h of hgs){ if(h.seen!==tn) continue;
+      const pv=prev.find(q=>Math.hypot(q.x-h.x,q.y-h.y)<W*0.2&&q.dwC); 
+      if(h.state==='open'&&!h.g&&phase==='play'&&!paused){ const g=cardAt(h.x,h.y);
+        if(g&&pv&&pv.dwC===g.c){ h.dwC=g.c; h.dwS=pv.dwS; if(tn-h.dwS>=DWELL){ h.dwC=null; pickCard(g); } }
+        else if(g&&dwellCool<tn){ h.dwC=g.c; h.dwS=tn; } else { h.dwC=null; } }
+      else h.dwC=null;
       if(h.state==='fist'&&!h.g&&phase==='play'){ const g=cardAt(h.x,h.y); if(g) h.g=grab(g); }
       else if(h.state==='open'&&h.g){ drop(h.g); h.g=null; } }
   }
@@ -911,7 +915,7 @@ const bubFz=()=>Math.round(Math.min(80*U+8,H*0.12));
 const SEATX=[[0.5],[0.36,0.64],[0.3,0.5,0.7]], SEATS=[1,0.8,0.68];
 const seatOf=p=>{ const n=Math.max(1,Math.min(3,p.seatN||1)), i=Math.min(n-1,p.seatI||0); return {fr:SEATX[n-1][i],sc:SEATS[n-1]}; };
 function petBox(p){ const k=p.pk||'pet0', im=IM[k], top=deskTop(p), pw=p.x1-p.x0, st=seatOf(p), fz=bubFz()*(st.sc<1?0.85:1), room=fz*1.75+fz*0.5+14; // 머리 위 말풍선 자리
-  const h=Math.max(70*U,H*0.2*st.sc,Math.min(H*0.35,(top-room)/0.94,pw*0.42)*st.sc), w=h*(im&&im.naturalWidth?im.naturalWidth/im.naturalHeight:0.9);
+  const h=Math.max(70*U,H*0.2*st.sc,Math.min(H*0.35,(top-room)/0.94,pw*0.42)*st.sc)*(opts.players===2?0.72:1), w=h*(im&&im.naturalWidth?im.naturalWidth/im.naturalHeight:0.9);
   return {k,im,x:p.x0+pw*st.fr,bottom:top+h*0.06,w,h}; }
 function drawPet(p,now){ // 카운터에 앞발을 올린 손님
   const b=petBox(p); if(!ok(b.k)) return;
@@ -922,7 +926,7 @@ function drawPet(p,now){ // 카운터에 앞발을 올린 손님
   ctx.translate(b.x,b.bottom+jy); ctx.rotate(wob); ctx.scale(sc,sc); ctx.drawImage(b.im,-b.w/2,-b.h,b.w,b.h); ctx.restore();
 }
 function drawBubble(p,txt,now){ // 손님 머리 위 말풍선 — 길면 두 줄로 (위로 커짐)
-  const b=petBox(p), pw=p.x1-p.x0, st=seatOf(p), font=fontOf(txt), maxW=pw*((p.seatN||1)>=3?0.15:(p.seatN||1)===2?0.24:0.42), base=Math.round(Math.min(bubFz()*(st.sc<1?0.85:1),Math.max(22,(b.bottom-b.h*0.94-10)/2.4)));
+  const b=petBox(p), pw=p.x1-p.x0, st=seatOf(p), font=fontOf(txt), maxW=pw*((p.seatN||1)>=3?0.15:(p.seatN||1)===2?0.24:0.42), base=Math.round(Math.min(bubFz()*(st.sc<1?0.85:1)*(opts.players===2?0.72:1),Math.max(22,(b.bottom-b.h*0.94-10)/2.4)));
   let lines=[txt], fz=fit(txt,maxW,base,font);
   if(fz<base*0.8&&/\s/.test(txt)){ // 두 줄: " - " 앞뒤를 먼저, 아니면 가운데 띄어쓰기
     let k=txt.indexOf(' - '); let a,c;
@@ -970,12 +974,13 @@ function draw(now,dt){
   const anyHeld=hgs.some(h=>h.g)||!!mouseGrab;
   for(const p of players){
     if(opts.mode==='word'){
+      if(anyHeld){ const ly=dropLine(p); ctx.save(); ctx.setLineDash([LW*2.5,LW*2]); rr(p.x0+10,8,p.x1-p.x0-20,ly-8,28*U); ctx.fillStyle='#ff3d7f10'; ctx.fill(); ctx.lineWidth=LW*1.2; ctx.strokeStyle='#ff3d7f'; ctx.stroke(); ctx.setLineDash([]); ctx.restore(); }
       (p.cust||[]).forEach((cu,k)=>withSeat(p,k,()=>{ const pl=plate(p);
       ctx.save(); ctx.globalAlpha=1-0.65*(cu.fade||0); drawPet(p,now); ctx.restore();
       ctx.beginPath(); ctx.ellipse(pl.x,pl.y+pl.ry*0.18,pl.rx*1.02,pl.ry*1.02,0,0,7); ctx.fillStyle='#00000022'; ctx.fill();
       ctx.beginPath(); ctx.ellipse(pl.x,pl.y,pl.rx,pl.ry,0,0,7); fs('#ffffff'); ctx.beginPath(); ctx.ellipse(pl.x,pl.y,pl.rx*0.7,pl.ry*0.66,0,0,7); ctx.lineWidth=Math.max(2,LW*0.6); ctx.strokeStyle='#d6cbb8'; ctx.stroke();
       if(cu.served) drawPay(pl,cu.coinT||0);
-      if(anyHeld&&!cu.served){ const pb=petBox(p), hw=dropHalfW(p,pb,pl)*(1+0.03*Math.sin(now/150)), t=pb.bottom-pb.h*1.15, bt=pl.y+pl.ry*2.2;
+      if(false){ const pb=petBox(p), hw=dropHalfW(p,pb,pl)*(1+0.03*Math.sin(now/150)), t=pb.bottom-pb.h*1.15, bt=pl.y+pl.ry*2.2;
         ctx.setLineDash([LW*2.2,LW*1.8]); rr(pl.x-hw,t,hw*2,bt-t,40*U); ctx.fillStyle='#ff3d7f14'; ctx.fill(); ctx.lineWidth=LW*1.2; ctx.strokeStyle='#ff3d7f'; ctx.stroke(); ctx.setLineDash([]); } }));
     } else {
       ctx.save(); ctx.beginPath(); ctx.rect(p.x0,0,p.x1-p.x0,H); ctx.clip(); // 기차는 자기 반쪽 화면 안에서만
@@ -1054,6 +1059,7 @@ function draw(now,dt){
     if(twoCam()&&video2.readyState>=2){ const qx=Math.round(W/2+6), ph2=pw*(video2.videoHeight/video2.videoWidth||0.5625); ctx.save(); rr(qx,py,pw,ph2,12); ctx.clip(); ctx.translate(qx+pw,py); ctx.scale(-1,1); ctx.drawImage(video2,0,0,pw,ph2); ctx.restore(); rr(qx,py,pw,ph2,12); fs(); }
   }
   for(const s of trail){ drawStar(s.x,s.y,7*s.life/0.35+2,s.life*10,'#ffd23f'); }
+  drawDwell(now);
   for(const t of tips){ if(!t.main) continue;
     const col=opts.players===2&&t.x>W/2?'#2f9bff':'#ff3d7f', R=CR()*(1.5+0.1*Math.sin(now/180));
     circ(t.x,t.y,R); ctx.lineWidth=LW*3.6; ctx.strokeStyle=INK; ctx.stroke(); ctx.lineWidth=LW*2; ctx.strokeStyle=col; ctx.stroke(); ctx.fillStyle=col+'33'; ctx.fill();
@@ -1129,6 +1135,19 @@ function drawPay(pl,t){ const pop=Math.min(1,t/0.25), r=pl.ry*0.62*(0.5+0.5*pop)
 
 // 카드를 놓아도 되는 범위의 반폭: 손님·접시보다 넉넉하게, 옆 손님 자리와는 겹치지 않게
 function dropHalfW(p,pb,pl){ const n=Math.max(1,p.seatN||1), pw=p.x1-p.x0, seatGap=n>1?pw*0.2:pw; return Math.min(Math.max(pb.w*0.75,pl.rx*1.45),seatGap*0.48); }
+
+// 정답 판정 줄: 이 줄보다 위로 올리면 정답 칸으로 봐요 (카드 줄과 접시 사이)
+function dropLine(p){ const top=Math.min(...p.cards.filter(c=>!c.gone&&!c.locked&&!c.wait).map(c=>c.hy-c.h/2),H); let pb=0; (p.cust||[]).forEach((cu,k)=>withSeat(p,k,()=>{ const pl=plate(p); pb=Math.max(pb,pl.y+pl.ry); }));
+  return Math.max(H*0.5,Math.min(top-12*U,pb+(top-pb)*0.55)); }
+// 손바닥 고르기: 카드 위에 손바닥을 펴고 잠깐 대고 있으면 그 카드를 정답 자리로 보내요
+const DWELL=1000; let dwellCool=0;
+function pickCard(g){ const {p,c}=g; if(c.gone||c.locked||c.wait) return;
+  if(opts.mode==='word'){ let k=(p.cust||[]).findIndex(cu=>!cu.served&&cu.target===c.wd); if(k<0) k=(p.cust||[]).findIndex(cu=>!cu.served); if(k<0) return;
+    const pl=withSeat(p,k,()=>plate(p)); c.x=pl.x; c.y=pl.y; }
+  else { const s2=p.slots.find(s=>!s.fill); if(!s2) return; c.x=s2.x+p.tx; c.y=s2.y; }
+  c.held=true; drop({p,c}); dwellCool=performance.now()+700; for(const h of hgs) h.dwC=null; }
+function drawDwell(now){ const tn=performance.now(); for(const h of hgs){ if(!h.dwC) continue; const k=Math.min(1,(tn-h.dwS)/DWELL), R=CR()*1.9;
+  ctx.beginPath(); ctx.arc(h.x,h.y,R,-Math.PI/2,-Math.PI/2+k*Math.PI*2); ctx.lineWidth=LW*2.4; ctx.strokeStyle='#ffd23f'; ctx.stroke(); } }
 
 loadList();
 // 📷 캡처한 단어장 그림에서 글자를 읽어 목록으로 바꿈 (처음 한 번은 인식 프로그램을 받느라 조금 걸림)
@@ -1271,8 +1290,8 @@ function finish(){
   const sc=$('endScores'); sc.innerHTML='';
   const add=t=>{ const d=document.createElement('div'); d.textContent=t; sc.appendChild(d); };
   let best;
-  if(opts.players===2){ const [l,r]=players; $('endTitle').textContent=l.score===r.score?'DRAW!':(l.score>r.score?'1P WIN! 👑':'2P WIN! 👑');
-    add(`1P 정답 ${l.right}개`); add(`2P 정답 ${r.right}개`); best=Math.max(l.score,r.score)/2; }
+  if(opts.players===2){ const [l,r]=players, n0=pName(0)||'1P', n1=pName(1)||'2P'; $('endTitle').textContent=l.score===r.score?'DRAW!':(l.score>r.score?n0+' WIN! 👑':n1+' WIN! 👑');
+    add(`${n0} 정답 ${l.right}개`); add(`${n1} 정답 ${r.right}개`); best=Math.max(l.score,r.score)/2; }
   else { const p=players[0]; $('endTitle').textContent='CLEAR!'; add(`정답 ${p.right}개 🎉`); best=p.score; }
   $('end').classList.remove('hide'); setupSave(); $('endBoard').style.display='none'; $('saveMsg').style.display='none';
   { const b=$('turnBtn'); delete b.dataset.read; const nn=nextNames().filter(Boolean);
