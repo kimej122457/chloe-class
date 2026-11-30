@@ -297,7 +297,7 @@ document.querySelectorAll('.row[data-k]').forEach(row=>row.addEventListener('cli
 }));
 function parseWords(t){
   return t.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
-    const h=l.search(/[가-힣]/); if(h>0&&/[A-Za-z]/.test(l.slice(0,h))){ let k=h; const op=l.lastIndexOf('(',h); if(op>=0&&!/[A-Za-z]/.test(l.slice(op,h))) k=op;
+    const h=l.search(/[가-힣]/); if(h>0&&/[A-Za-z]/.test(l.slice(0,h))){ let k=h; const op=l.lastIndexOf('(',h); if(op>=0&&!/[A-Za-z]/.test(l.slice(op,h))) k=op; while(k>0&&/[~∼〜]/.test(l[k-1])) k--;
       const en=l.slice(0,k).replace(/[\s\t]*(?:-|:|=|,)?[\s\t]*$/,'').trim(), ko=l.slice(k).trim(); if(en&&ko) return {en,ko}; }
     const m=l.match(/^(.+?)\s*(?:\t|\s-\s|-|:|=|,)\s*(.+)$/); return m?{en:m[1].trim(),ko:m[2].trim()}:null;
   }).filter(Boolean);
