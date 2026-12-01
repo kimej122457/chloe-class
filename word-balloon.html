@@ -106,7 +106,7 @@ input.name:focus{outline:4px solid var(--sun)}
     <label>깜짝 닦기 이벤트 (중간에 화면이 뿌예지면 손으로 닦기)</label>
     <div class="row" data-k="fog"><button class="opt on" data-v="on">켜기</button><button class="opt" data-v="off">끄기</button></div>
     <label>풍선 누르는 방식</label>
-    <div class="row" data-k="press"><button class="opt on" data-v="hold">손가락으로 꾹 (0.25초)</button><button class="opt" data-v="palm">✊ 주먹으로 이동 → 🖐 펴서 꾹!</button></div>
+    <div class="row" data-k="press"><button class="opt on" data-v="palm">✊ 주먹 이동 → 🖐 펴서 꾹</button><button class="opt" data-v="hold">☝️ 손가락 꾹</button></div>
 
     <label>문제 방식</label>
     <div class="row" data-k="dir"><button class="opt on" data-v="ko">뜻 보고 → 영어 풍선</button><button class="opt" data-v="en">영어 보고 → 뜻 풍선</button></div>
@@ -174,7 +174,7 @@ $('bSet').addEventListener('change',e=>{ const n=e.target.value; if(!n) return; 
 $('bSave').addEventListener('click',()=>{ const n=(prompt('목록 이름 (예: Jungle Book Ch.2)')||'').trim().slice(0,40); if(!n) return; const o=loadSets(); if(o[n]!=null&&!confirm(`'${n}' 목록이 이미 있어요. 덮어쓸까요?`)) return; o[n]=$('words').value; try{ localStorage.setItem(SETK(),JSON.stringify(o)); }catch(e){} fillSets(); $('bSet').value=n; $('msg').textContent=`💾 '${n}'으로 저장했어요.`; });
 renderChips(); loadWords(); fillSets();
 
-const opts = {players:1, dir:'ko', time:60, speed:1, theme:'village', cam:'small', fog:'on', press:'hold'};
+const opts = {players:1, dir:'ko', time:60, speed:1, theme:'village', cam:'small', fog:'on', press:'palm'};
 document.querySelectorAll('.row[data-k]').forEach(row=>row.addEventListener('click', e=>{
   const b=e.target.closest('.opt'); if(!b) return;
   row.querySelectorAll('.opt').forEach(x=>x.classList.remove('on')); b.classList.add('on');
