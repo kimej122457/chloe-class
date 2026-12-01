@@ -957,7 +957,14 @@ function drawCard(c,now,asCar){
   if(c.glow&&!c.held){ const g=0.5+0.5*Math.sin(now/140); ctx.save(); ctx.shadowColor='#ffd23f'; ctx.shadowBlur=30*U*(0.6+g); rr(x-w/2-6,y-h/2-6,w+12,h+12,20*U); ctx.lineWidth=LW*1.6; ctx.strokeStyle=`rgba(255,200,40,${0.6+0.4*g})`; ctx.stroke(); ctx.restore(); }
   if(c.held){ ctx.globalAlpha=0.22; rr(x-w/2+8,y-h/2+12,w,h,16*U); ctx.fillStyle=INK; ctx.fill(); ctx.globalAlpha=1; }
   rr(x-w/2,y-h/2,w,h,16*U); fs('#fffaf4'); ctx.save(); rr(x-w/2,y-h/2,w,h,16*U); ctx.clip(); ctx.fillStyle=c.col; ctx.fillRect(x-w/2,y-h/2,w,h*0.22); ctx.restore(); rr(x-w/2,y-h/2,w,h,16*U); ctx.lineWidth=LW*1.1; ctx.strokeStyle=c.col; ctx.stroke();
-  ctx.font=`${fz}px ${fontOf(c.text)}`; ctx.fillStyle=INK; ctx.fillText(c.text,x,y+h*0.08);
+  ctx.font=ctx.font; // 글씨 크기: 카드 높이에 맞춰 최대한 크게, 길면 카드 안에서 두 줄로
+  const font=fontOf(c.text), sc=big*(0.3+0.7*pin), cap=Math.max(fz,Math.min(h*0.5,(cardFont()*1.15)*sc)), mw=w*0.88;
+  const f1=Math.min(cap,fit(c.text,mw,cap,font));
+  let lines=[c.text], f=f1;
+  if(/\s/.test(c.text)&&f1<cap*0.85){ const ws=c.text.split(' '); let bi=1,bd=1e9; for(let i=1;i<ws.length;i++){ const d=Math.abs(ws.slice(0,i).join(' ').length-ws.slice(i).join(' ').length); if(d<bd){ bd=d; bi=i; } }
+    const L=[ws.slice(0,bi).join(' '),ws.slice(bi).join(' ')], f2=Math.min(cap,h*0.33,...L.map(l=>fit(l,mw,cap,font))); if(f2>f1*1.1){ lines=L; f=f2; } }
+  ctx.font=`${f}px ${font}`; ctx.fillStyle=INK; const lh=f*1.08, cy=y+h*0.09;
+  lines.forEach((l,i)=>ctx.fillText(l,x,cy+(i-(lines.length-1)/2)*lh));
 }
 function drawSlot(s,tx,now,next){ if(s.fill) return; carImg(s.x+tx,s.y,s.w2,s.h,next?0.9:0.6);
   if(next){ ctx.setLineDash([LW*2,LW*1.6]); rr(s.x+tx-s.w2/2-4,s.y-s.h/2-4,s.w2+8,s.h+8,12*U); ctx.lineWidth=LW*(1+0.3*Math.sin(now/150)); ctx.strokeStyle='#7fd1b0'; ctx.stroke(); ctx.setLineDash([]); } }
