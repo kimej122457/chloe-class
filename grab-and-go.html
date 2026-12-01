@@ -1428,7 +1428,7 @@ $('setFileIn').addEventListener('change',async e=>{ const fs2=[...(e.target.file
   e.target.value=''; if(!last) return; if(saveSets(o)){ curSet=last; fillSets(); $('words').value=o[last]; try{ localStorage.setItem(SKEY(),o[last]); }catch(err){} $('msg').textContent=`📂 목록 ${cnt}개를 보관함에 넣었어요.`; } });
 function fillClasses(){ const sel=$('classSel'), cur=curClass(); sel.innerHTML=classList().map(c=>`<option>${c.replace(/[<>&]/g,'')}</option>`).join('')+'<option value="__del">🗑 이 반 지우기…</option>'; sel.value=cur; }
 function switchClass(c){ try{ localStorage.setItem('cc_class',c); }catch(e){} fillClasses(); loadList(); curSet=''; fillSets(); try{ prog=loadProg(); }catch(e){}
-  try{ const last=JSON.parse(localStorage.getItem(RKf()+'_names')||'[]'); $('pn0').value=last[0]||''; $('pn1').value=last[1]||''; }catch(e){} $('msg').textContent=`🏫 ${c} 기록을 열었어요.`; }
+  try{ const last=JSON.parse(localStorage.getItem(RKf()+'_names')||'[]'); $('pn0').value=last[0]||''; $('pn1').value=last[1]||''; }catch(e){} loadNames(); $('msg').textContent=`🏫 ${c} 기록을 열었어요.`; }
 $('classSel').addEventListener('change',e=>{ const v=e.target.value;
   if(v==='__del'){ const c=curClass(), list=classList(); if(list.length<=1){ $('msg').textContent='반이 하나뿐이라 지울 수 없어요.'; fillClasses(); return; }
     if(confirm(`'${c}' 반을 목록에서 지울까요? (그 반의 순위·손님 기록도 함께 지워져요)`)){ try{ ['word','sent'].forEach(m=>{ localStorage.removeItem('rank_drag_'+m+CK()); localStorage.removeItem('rank_drag_'+m+CK()+'_names'); }); localStorage.removeItem('drag_prog_v1'+CK()); localStorage.removeItem('dragWords'+CK()); localStorage.removeItem('cc_sets_word'+CK()); localStorage.removeItem('cc_sets_sent'+CK()); localStorage.removeItem('dragSents'+CK());
@@ -1460,6 +1460,14 @@ $('pvBtn').addEventListener('click',()=>pvOn?hidePreview():showPreview());
 ['camSel0','camSel1'].forEach(id=>$(id).addEventListener('change',()=>{ if(pvOn) showPreview(); }));
 document.querySelector('.row[data-k="twocam"]').addEventListener('click',()=>setTimeout(()=>{ if(pvOn) showPreview(); },400));
 document.querySelector('.row[data-k="players"]').addEventListener('click',()=>setTimeout(()=>{ if(pvOn) showPreview(); },50));
+// 반별 학생 이름: 단어 풍선 팡팡과 함께 써요
+function NK(){ return 'cc_names'+CK(); }
+function loadNames(){ try{ const a=JSON.parse(localStorage.getItem(NK())||'null'); if(Array.isArray(a)){ $('pn0').value=a[0]||''; $('pn1').value=a[1]||''; } }catch(e){} }
+function saveNames(){ try{ localStorage.setItem(NK(),JSON.stringify([$('pn0').value,$('pn1').value])); }catch(e){} }
+['pn0','pn1'].forEach(id=>$(id).addEventListener('input',saveNames)); loadNames();
+$('words').addEventListener('input',()=>{ try{ localStorage.setItem(SKEY(),$('words').value); }catch(e){} });
+window.addEventListener('storage',e=>{ if(!e.key||!/^(cc_|dragWords)/.test(e.key)) return; if($('setup').classList.contains('hide')) return; const a=document.activeElement; if(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT')) return;
+  try{ fillClasses(); loadList(); fillSets(); loadNames(); prog=loadProg(); }catch(err){} });
 // ---- 새 대기 화면 배치 (기존 요소를 옮겨서 기능은 그대로)
 (function(){ const card=document.querySelector('#setup .card'); if(!card) return; card.classList.add('v2');
   const el=(t,c,h)=>{ const e=document.createElement(t); if(c) e.className=c; if(h!=null) e.innerHTML=h; return e; };

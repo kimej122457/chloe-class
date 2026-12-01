@@ -84,7 +84,7 @@ input.name:focus{outline:4px solid var(--sun)}
     <label>인원</label>
     <div class="row" data-k="players"><button class="opt on" data-v="1">1명</button><button class="opt" data-v="2">2명 대결 (왼쪽 vs 오른쪽)</button></div>
     <label>이름 (순위에 올라가요)</label>
-    <div class="row names" style="justify-content:flex-start;margin-top:0"><input class="name" id="pn0" maxlength="12" placeholder="이름"><input class="name" id="pn1" maxlength="12" placeholder="2P 이름" style="display:none"></div>
+    <div class="row names" style="justify-content:flex-start;margin-top:0"><input class="name" id="pn0" maxlength="200" placeholder="이름 · 여러 명은 쉼표로" style="width:min(420px,100%)"><input class="name" id="pn1" maxlength="200" placeholder="2P 이름" style="display:none"></div>
     <style>
 .cchips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0 4px}
 .cchips button{font:19px 'Jua';border:0;border-radius:999px;padding:9px 18px;background:#f1eee7;color:#555;cursor:pointer}
@@ -168,8 +168,8 @@ function loadSets(){ try{ const o=JSON.parse(localStorage.getItem(SETK())||'{}')
 function loadWords(){ let v=null; try{ v=localStorage.getItem(WK()); if(v==null&&!CK()) v=localStorage.getItem('balloonWords'); }catch(e){} $('words').value=v||SAMPLE; }
 function fillSets(){ const o=loadSets(), names=Object.keys(o).sort((a,b)=>a.localeCompare(b,'ko',{numeric:true})); $('bSet').innerHTML=`<option value="">📚 저장한 목록 ${names.length}개 — 골라서 불러오기</option>`+names.map(n=>`<option>${n.replace(/[<>&]/g,'')}</option>`).join(''); }
 function renderChips(){ const box=$('cchips'), cur=curClass(); box.innerHTML='<span style="font-size:18px">🏫</span>';
-  for(const c of classList()){ const b=document.createElement('button'); b.type='button'; b.textContent=c; if(c===cur) b.className='on'; b.onclick=()=>{ try{ localStorage.setItem('cc_class',c); }catch(e){} renderChips(); loadWords(); fillSets(); $('msg').textContent=`🏫 ${c} 단어를 열었어요.`; }; box.append(b); }
-  const a=document.createElement('button'); a.type='button'; a.className='add'; a.textContent='＋ 새 반'; a.onclick=()=>{ const n=(prompt('새 반 이름 (예: LSC2-2C, 월수 3시반)')||'').trim().slice(0,20); if(!n) return; const l=classList(); if(!l.includes(n)){ l.push(n); try{ localStorage.setItem('cc_classes',JSON.stringify(l)); }catch(e){} } try{ localStorage.setItem('cc_class',n); }catch(e){} renderChips(); loadWords(); fillSets(); }; box.append(a); }
+  for(const c of classList()){ const b=document.createElement('button'); b.type='button'; b.textContent=c; if(c===cur) b.className='on'; b.onclick=()=>{ try{ localStorage.setItem('cc_class',c); }catch(e){} renderChips(); loadWords(); fillSets(); try{ classHook(); }catch(e){} $('msg').textContent=`🏫 ${c} 단어를 열었어요.`; }; box.append(b); }
+  const a=document.createElement('button'); a.type='button'; a.className='add'; a.textContent='＋ 새 반'; a.onclick=()=>{ const n=(prompt('새 반 이름 (예: LSC2-2C, 월수 3시반)')||'').trim().slice(0,20); if(!n) return; const l=classList(); if(!l.includes(n)){ l.push(n); try{ localStorage.setItem('cc_classes',JSON.stringify(l)); }catch(e){} } try{ localStorage.setItem('cc_class',n); }catch(e){} renderChips(); loadWords(); fillSets(); try{ classHook(); }catch(e){} }; box.append(a); }
 $('bSet').addEventListener('change',e=>{ const n=e.target.value; if(!n) return; const o=loadSets(); if(o[n]==null) return; $('words').value=o[n]; try{ localStorage.setItem(WK(),o[n]); }catch(err){} $('msg').textContent=`📚 '${n}' 목록을 불러왔어요.`; });
 $('bSave').addEventListener('click',()=>{ const n=(prompt('목록 이름 (예: Jungle Book Ch.2)')||'').trim().slice(0,40); if(!n) return; const o=loadSets(); if(o[n]!=null&&!confirm(`'${n}' 목록이 이미 있어요. 덮어쓸까요?`)) return; o[n]=$('words').value; try{ localStorage.setItem(SETK(),JSON.stringify(o)); }catch(e){} fillSets(); $('bSet').value=n; $('msg').textContent=`💾 '${n}'으로 저장했어요.`; });
 renderChips(); loadWords(); fillSets();
@@ -704,7 +704,7 @@ $('nextBtn').addEventListener('click',()=>{ $('end').classList.add('hide'); $('s
 $('backBtn').addEventListener('click',()=>{ $('end').classList.add('hide'); $('setup').classList.remove('hide'); });
 $('stopBtn').addEventListener('click',()=>{ if(phase==='play') endAt=0; });
 // ---------- 순위 ----------
-const RK='rank_'+GAME;
+let RK='rank_'+GAME+CK();
 const loadRank=()=>{ try{ const a=JSON.parse(localStorage.getItem(RK)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } };
 const saveRank=a=>{ try{ localStorage.setItem(RK,JSON.stringify(a)); return true; }catch(e){ return false; } };
 function sortedFor(time){ return loadRank().filter(r=>r.time===time).sort((a,b)=>b.score-a.score||a.ts-b.ts); }
@@ -721,9 +721,18 @@ function renderBoard(el,time,hi=[]){
     li.append(no,nm,ex,sc); ol.appendChild(li); });
   el.appendChild(ol);
 }
-function pName(i){ return ($('pn'+i).value||'').trim().slice(0,12); }
-function syncNameInputs(){ const two=opts.players===2; $('pn1').style.display=two?'':'none'; $('pn0').placeholder=two?'1P 이름':'이름'; }
-try{ const last=JSON.parse(localStorage.getItem(RK+'_names')||'[]'); if(last[0]) $('pn0').value=last[0]; if(last[1]) $('pn1').value=last[1]; }catch(e){}
+var bTurn=0;
+function pList(i){ return ($('pn'+i).value||'').split(/[,，、\n]/).map(x=>x.trim()).filter(Boolean); }
+function pName(i){ const l=pList(i); return l.length?l[bTurn%l.length].slice(0,12):''; }
+function NK(){ return 'cc_names'+CK(); }
+function loadNames(){ let a=null; try{ a=JSON.parse(localStorage.getItem(NK())||'null'); if(!Array.isArray(a)) a=JSON.parse(localStorage.getItem(RK+'_names')||'[]'); }catch(e){ a=[]; } $('pn0').value=a[0]||''; $('pn1').value=a[1]||''; bTurn=0; }
+function saveNames(){ try{ localStorage.setItem(NK(),JSON.stringify([$('pn0').value,$('pn1').value])); }catch(e){} }
+var classHook=()=>{ RK='rank_'+GAME+CK(); window.__RK=RK; loadNames(); };
+['pn0','pn1'].forEach(id=>$(id).addEventListener('input',()=>{ bTurn=0; saveNames(); }));
+$('words').addEventListener('input',()=>{ try{ localStorage.setItem(WK(),$('words').value); }catch(e){} });
+window.addEventListener('storage',e=>{ if(!e.key||!/^(cc_|dragWords)/.test(e.key)) return; if($('setup').classList.contains('hide')) return; const a=document.activeElement; if(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT')) return; renderChips(); loadWords(); fillSets(); classHook(); });
+function syncNameInputs(){ const two=opts.players===2; $('pn1').style.display=two?'':'none'; $('pn0').placeholder=two?'1P 이름 · 쉼표로':'이름 · 여러 명은 쉼표로'; }
+loadNames();
 document.querySelector('.row[data-k="players"]').addEventListener('click',()=>setTimeout(syncNameInputs,0));
 function setupSave(){ // 게임이 끝나면 시작할 때 쓴 이름으로 자동 저장
   const all=loadRank(), ids=[], names=[], msgs=[];
@@ -731,9 +740,9 @@ function setupSave(){ // 게임이 끝나면 시작할 때 쓴 이름으로 자�
     const id=Date.now()+'_'+i+'_'+Math.random().toString(36).slice(2,6);
     all.push({id,name,score:p.score,right:p.right,time:opts.time,mode:opts.players===2?'2인 대결':'1인',ts:Date.now()}); ids.push(id); });
   if(!saveRank(all.slice(-500))){ $('saveMsg').textContent='이 브라우저에서는 순위를 저장할 수 없어요.'; renderBoard($('endBoard'),opts.time); return; }
-  try{ localStorage.setItem(RK+'_names',JSON.stringify(names)); }catch(e){}
   const sorted=sortedFor(opts.time);
   ids.forEach((id,i)=>{ const k=sorted.findIndex(r=>r.id===id)+1; msgs.push(`${names[i]} ${k}등!`); });
+  if(pList(0).length>1||pList(1).length>1){ bTurn++; msgs.push('다음 차례: '+[pName(0),opts.players===2?pName(1):''].filter(Boolean).join(' vs ')); }
   $('saveMsg').textContent=msgs.join('  ·  ');
   renderBoard($('endBoard'),opts.time,ids);
   setTimeout(()=>{ const h=document.querySelector('#endBoard li.hi'); if(h) h.scrollIntoView({block:'center',behavior:'smooth'}); },700);
