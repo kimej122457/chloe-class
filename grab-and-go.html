@@ -181,6 +181,11 @@ ol.rank{border:3px solid #9ad9c0!important}ol.rank li.hi{background:#fff3c4!impo
 .v2 #more>summary{cursor:pointer;font-size:18px;color:#5d7c70}
 .v2 .foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .v2 .foot .note,.v2 .foot .brand{margin:0!important;font-size:13px!important}
+.v2 #ctrlRow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 0}
+.v2 #ctrlRow .opt{margin:0;min-height:0;font-size:17px!important;padding:8px 10px!important;border-width:2px!important;box-shadow:none!important}
+.v2 .tnote{display:none;margin:12px 0 0;padding:14px;border-radius:18px;background:#f3faf7;color:#5d7c70;font-size:17px;text-align:center}
+.v2 .pane.touch .tnote{display:none}
+.v2 .pane.touch #pvWrap,.v2 .pane.touch .camTools,.v2 .pane.touch #twoCamBox,.v2 .pane.touch #pvMsg{display:none!important}
 </style>
 </head>
 <body>
@@ -199,7 +204,7 @@ ol.rank{border:3px solid #9ad9c0!important}ol.rank li.hi{background:#fff3c4!impo
     <label>게임</label>
     <div class="row" data-k="mode"><button class="opt on" data-v="word">🍳 영어 식당</button><button class="opt" data-v="sent">🚂 단어 기차</button></div>
     <label style="display:none">조작</label>
-    <div class="row" data-k="ctrl" style="display:none"><button class="opt on" data-v="cam">📷 카메라 손 인식</button><button class="opt" data-v="touch">👆 터치·마우스 (폰·태블릿)</button></div>
+    <div class="row" data-k="ctrl" id="ctrlRow"><button class="opt on" data-v="cam">📷 카메라</button><button class="opt" data-v="touch">🖱 마우스·터치</button></div>
     <label>인원</label>
     <div class="row" data-k="players"><button class="opt on" data-v="1">1명</button><button class="opt" data-v="2">2명 대결</button></div>
     <label>이름</label>
@@ -234,7 +239,7 @@ ol.rank{border:3px solid #9ad9c0!important}ol.rank li.hi{background:#fff3c4!impo
     <label>문제 순서</label>
     <div class="row" data-k="order"><button class="opt on" data-v="rand">🎲 랜덤</button><button class="opt" data-v="seq">1️⃣ 순서대로</button><button class="opt" data-v="once">🔀 섞어서</button></div>
     <div id="lapsBox"><label>몇 바퀴</label><div class="row" data-k="laps"><button class="opt on" data-v="1">1바퀴</button><button class="opt" data-v="2">2바퀴</button><button class="opt" data-v="3">3바퀴</button><button class="opt" data-v="5">5바퀴</button></div></div>
-    <p class="note" id="lapsNote">🎲 랜덤: 시간 동안 계속 나와요 · 순서대로/섞어서: 바퀴마다 모든 단어가 한 번씩 꼭 나오고, 정한 바퀴를 다 돌면 끝나요 (섞어서는 바퀴마다 새로 섞어요)</p>
+    <p class="note" id="lapsNote">바퀴마다 모든 단어가 한 번씩 나와요</p>
     <label>🖐 손바닥 대고 고르기 (1초)</label>
     <div class="row" data-k="dwell"><button class="opt on" data-v="on">켜기</button><button class="opt" data-v="off">끄기</button></div>
     <div id="diffBox"><label>난이도</label>
@@ -813,8 +818,8 @@ function dealRound(p){
 function withSeat(p,k,fn){ const c=p.cust[k], keep={pk:p.pk,gold:p.gold,jump:p.jump,enter:p.enter,mood:p.mood,boardPop:p.boardPop,seatI:p.seatI,seatN:p.seatN};
   Object.assign(p,{pk:c.pk,gold:c.gold,jump:c.jump,enter:c.enter,mood:c.mood,boardPop:c.boardPop,seatI:k,seatN:p.cust.length});
   try{ return fn(c); } finally { Object.assign(p,keep); } }
-function makeQueue(list){ if(opts.order!=='seq'&&opts.order!=='once') return null; const q=[], L=Math.max(1,opts.laps||1);
-  for(let r=0;r<L;r++){ let lap=[...list]; if(opts.order==='once'){ for(let i=lap.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [lap[i],lap[j]]=[lap[j],lap[i]]; } if(q.length&&lap.length>1&&lap[0]===q[q.length-1]) lap.push(lap.shift()); } q.push(...lap); }
+function makeQueue(list){ const ord=(opts.order==='rand'&&!opts.time)?'once':opts.order; if(ord!=='seq'&&ord!=='once') return null; const q=[], L=Math.max(1,opts.laps||1);
+  for(let r=0;r<L;r++){ let lap=[...list]; if(ord==='once'){ for(let i=lap.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [lap[i],lap[j]]=[lap[j],lap[i]]; } if(q.length&&lap.length>1&&lap[0]===q[q.length-1]) lap.push(lap.shift()); } q.push(...lap); }
   return q; }
 function dealQueue(p){ dealRound(p); }
 function playerDone(p){ p.done=true; p.target=null; p.cust=[]; for(const c of p.cards) c.gone=true;
@@ -1482,28 +1487,31 @@ window.addEventListener('storage',e=>{ if(!e.key||!/^(cc_|dragWords)/.test(e.key
   const hw=el('div','ph','📝 단어 <small id="wHint"></small>'); L.append(hw,$('setBox'),$('words'));
   const tools=el('div','tools'); L.append(tools); const ocrB=$('ocrBtn'), ocrRow=ocrB.parentElement; tools.append(ocrB,$('splitBox')); L.append($('ocrMsg'),$('wordsNote')); try{ ocrRow.remove(); }catch(e){}
   $('setSave').textContent='💾'; $('setSave').title='지금 목록 저장'; $('setFile').textContent='📂'; $('setFile').title='파일에서 불러오기'; $('setDel').title='이 목록 지우기';
-  $('ocrBtn').textContent='📷 사진·캡처로 넣기'; $('wordsNote').textContent='캡처한 뒤 Ctrl+V 해도 돼요 · 반마다 따로 저장돼요';
+  $('ocrBtn').textContent='📷 사진'; try{ $('splitBox').querySelector('summary').textContent='✂️ 영·한 합치기'; }catch(e){} $('wordsNote').textContent='Ctrl+V로 캡처도 OK';
   const hp=el('div','ph','🙋 누가 해요?'); const pl=card.querySelector('.row[data-k="players"]'); const plL=pl.previousElementSibling; if(plL&&plL.tagName==='LABEL') plL.remove();
-  R.append(hp,pl,$('twoCamBox'),$('pvBox'));
+  R.append(hp,pl,$('ctrlRow'),$('twoCamBox'),$('pvBox')); const tnote=el('p','tnote','🖱 끌어다 놓아요'); $('pvBox').before(tnote);
+  try{ const v=localStorage.getItem('cc_ctrl'); if(v==='touch'||v==='cam') opts.ctrl=v; }catch(e){} document.querySelectorAll('#ctrlRow .opt').forEach(b=>b.classList.toggle('on',b.dataset.v===opts.ctrl));
+  $('ctrlRow').addEventListener('click',()=>setTimeout(()=>{ try{ localStorage.setItem('cc_ctrl',opts.ctrl); }catch(e){} if(opts.ctrl==='touch'&&pvOn) hidePreview(); refresh(); },0));
   const c0=$('pv0').parentElement; const off0=el('div','camOff','<b>📷</b>눌러서 카메라 켜기<span>손이 잘 보이는지 확인해요</span><i class="pl" style="left:12px;font-style:normal">1P</i><i class="pl" style="right:12px;font-style:normal">2P</i>'); c0.append(off0); const sp=el('div','split'); c0.append(sp);
   off0.addEventListener('click',()=>{ if(!pvOn) showPreview(); });
   const nr=el('div','nameRow'); const nmRow=$('pn0').parentElement; const nmL=nmRow.previousElementSibling; nr.append($('pn0'),$('pn1')); $('pvWrap').after(nr); try{ nmRow.remove(); if(nmL&&nmL.tagName==='LABEL') nmL.remove(); }catch(e){}
-  const lapsVis=()=>{ try{ $('lapsBox').style.display=opts.order==='rand'?'none':''; }catch(e){} }; lapsVis(); document.querySelector('.row[data-k="order"]').addEventListener('click',()=>setTimeout(()=>{ lapsVis(); if(opts.order!=='rand'&&opts.time){ const b=document.querySelector('.row[data-k="time"] [data-v="0"]'); if(b) b.click(); } },0));
+  const lapsVis=()=>{ try{ $('lapsBox').style.display=(opts.order==='rand'&&opts.time)?'none':''; }catch(e){} }; document.querySelector('.row[data-k="time"]').addEventListener('click',()=>setTimeout(lapsVis,0)); lapsVis(); document.querySelector('.row[data-k="order"]').addEventListener('click',()=>setTimeout(()=>{ lapsVis(); if(opts.order!=='rand'&&opts.time){ const b=document.querySelector('.row[data-k="time"] [data-v="0"]'); if(b) b.click(); } },0));
   window.ccOnChange=()=>{ try{ fillClasses(); loadList(); fillSets(); loadNames(); prog=loadProg(); }catch(e){} }; window.ccMountRoster(nr);
   const ct=el('div','camTools','<button type="button" id="camOffBtn">카메라 끄기</button>'); nr.after(ct); $('camOffBtn').addEventListener('click',()=>{ if(pvOn) hidePreview(); });
   R.append($('startBtn'),$('msg'));
   const more=$('more'); cols.after(more); const foot=el('div','foot'); more.after(foot); card.querySelectorAll(':scope > .note, :scope > .brand').forEach(n=>foot.append(n));
   try{ const lab=card.querySelector('label[style*="display:none"]'); if(lab) lab.remove(); }catch(e){}
   function renderChips(){ const cur=curClass(); chips.innerHTML='<span class="lab">🏫</span>'; for(const c of classList()){ const b=el('button','cl'+(c===cur?' on':'')); b.type='button'; b.textContent=c; if(false){ const x=el('span','x','✕'); x.title='이 반 지우기'; x.addEventListener('click',ev=>{ ev.stopPropagation(); const s=$('classSel'); s.value='__del'; s.dispatchEvent(new Event('change')); }); b.append(x); } b.addEventListener('click',()=>{ if(c!==curClass()) switchClass(c); }); chips.append(b); }
-    const a=el('button','cl add','✏️ 반 · 학생 관리'); a.type='button'; a.addEventListener('click',()=>window.ccOpenMgr()); chips.append(a); }
+    const a=el('button','cl add','✏️ 반 관리'); a.type='button'; a.addEventListener('click',()=>window.ccOpenMgr()); chips.append(a); }
   new MutationObserver(renderChips).observe($('classSel'),{childList:true}); renderChips();
   function refresh(){ const two=opts.players===2, cams=!!(pvOn&&video2.srcObject&&$('pvCol1').style.display!=='none');
+    R.classList.toggle('touch',opts.ctrl==='touch');
     $('pvWrap').classList.toggle('two',cams); nr.classList.toggle('two',two); off0.style.display=pvOn?'none':''; sp.style.display=two&&!cams&&pvOn?'':'none'; off0.querySelectorAll('.pl').forEach(x=>x.style.display=two&&!cams?'':'none'); ct.style.display=pvOn?'':'none';
     $('pn0').placeholder=two?'1P 이름 (왼쪽)':'이름 · 여러 명은 쉼표로'; $('pn1').placeholder='2P 이름 (오른쪽)';
     $('wHint').textContent=opts.mode==='word'?'한 줄에 하나씩 · 영어 - 뜻':'한 줄에 하나씩 · 영어 = 뜻'; }
   document.addEventListener('click',()=>setTimeout(refresh,60)); setInterval(()=>{ if(!$('setup').classList.contains('hide')) refresh(); },700); refresh();
   // 카메라 권한이 이미 있으면 바로 미리 보기
-  try{ if(location.protocol!=='file:'&&navigator.permissions) navigator.permissions.query({name:'camera'}).then(p=>{ if(p.state==='granted'&&!pvOn) showPreview(); }).catch(()=>{}); }catch(e){}
+  try{ if(location.protocol!=='file:'&&navigator.permissions) navigator.permissions.query({name:'camera'}).then(p=>{ if(p.state==='granted'&&!pvOn&&opts.ctrl!=='touch') showPreview(); }).catch(()=>{}); }catch(e){}
 })();
 
 $('stopBtn').addEventListener('click',()=>{ if(phase==='play'){ setPause(false); endAt=0; } });
@@ -1584,7 +1592,7 @@ resize();
 
 const OKEYS=['dir','time','order','laps','show','voice','cam','diff','dwell'];
 function saveOpts(){ try{ const o={}; OKEYS.forEach(k=>o[k]=opts[k]); localStorage.setItem('drag_opts_v1',JSON.stringify(o)); }catch(e){} moreSum(); }
-function moreSum(){ try{ $('moreSum').textContent='— '+(opts.time?opts.time+'초':'시간 없음')+' · '+({rand:'랜덤',seq:'순서대로',once:'섞어서'})[opts.order]+(opts.order!=='rand'?' '+(opts.laps||1)+'바퀴':'')+(opts.voice==='on'?' · 🔊':''); }catch(e){} }
+function moreSum(){ try{ $('moreSum').textContent='— '+(opts.time?opts.time+'초':'시간 없음')+' · '+({rand:'랜덤',seq:'순서대로',once:'섞어서'})[opts.order]+((opts.order!=='rand'||!opts.time)?' '+(opts.laps||1)+'바퀴':'')+(opts.voice==='on'?' · 🔊':''); }catch(e){} }
 (function loadOpts(){ try{ const o=JSON.parse(localStorage.getItem('drag_opts_v1')||'{}'); for(const k of OKEYS){ if(o[k]===undefined) continue; opts[k]=o[k];
   document.querySelectorAll(`.row[data-k="${k}"] .opt`).forEach(b=>b.classList.toggle('on',String(b.dataset.v)===String(o[k]))); } }catch(e){} moreSum(); })();
 const ppt={items:[],i:0,rev:false,dir:'both',ctx:'pre',auto:true,onlyMiss:false};
@@ -1662,10 +1670,10 @@ $('readMissBtn').addEventListener('click',()=>{ $('end').classList.add('hide'); 
 .ccRoster .lab{font-size:15px;color:#8aa89c}
 </style>
 <div id="ccMgr" class="hide"><div class="box">
-  <h2>🏫 반 · 학생 명단</h2><p class="sub2">여기서 정리해 두면 단어 풍선 팡팡과 Grab &amp; Go! 둘 다에 똑같이 나와요.</p>
+  <h2>🏫 반 관리</h2><p class="sub2">두 게임에 똑같이 나와요</p>
   <div class="grid"><div class="cls" id="ccCls"></div>
   <div class="ed"><label>반 이름</label><input id="ccName" maxlength="20">
-    <label style="margin-top:12px">학생 이름 <span style="font-size:14px;color:#9bb3aa">— 한 줄에 한 명 (쉼표로 이어 써도 돼요)</span></label>
+    <label style="margin-top:12px">학생 이름 <span style="font-size:14px;color:#9bb3aa">한 줄에 한 명</span></label>
     <textarea id="ccSt" placeholder="Ellie&#10;Delbert&#10;John"></textarea>
     <p class="hint" id="ccHint"></p>
     <div class="acts"><button type="button" class="del" id="ccDel">🗑 이 반 지우기</button><span style="display:flex;gap:8px"><button type="button" id="ccUse">이 반으로 열기</button><button type="button" class="pri" id="ccClose">완료</button></span></div>
@@ -1703,8 +1711,8 @@ $('readMissBtn').addEventListener('click',()=>{ $('end').classList.add('hide'); 
   const put=(id,a)=>{ const el=$(id); if(!el) return; el.value=a.join(', '); el.dispatchEvent(new Event('input',{bubbles:true})); };
   const two=()=>{ const el=$('pn1'); return !!(el&&el.offsetParent!==null); };
   function renderRoster(){ if(!mount) return; const r=getRoster(cur()); mount.innerHTML='';
-    if(!r.length){ const b=document.createElement('button'); b.type='button'; b.className='mini'; b.textContent='👥 이 반 학생 명단 미리 저장하기'; b.onclick=window.ccOpenMgr; mount.append(b); return; }
-    const a0=names('pn0'), a1=names('pn1'); const lab=document.createElement('span'); lab.className='lab'; lab.textContent=two()?(target==='pn1'?'2P에 넣기 →':'1P에 넣기 →'):'눌러서 넣기 →'; mount.append(lab);
+    if(!r.length){ const b=document.createElement('button'); b.type='button'; b.className='mini'; b.textContent='👥 명단 넣기'; b.onclick=window.ccOpenMgr; mount.append(b); return; }
+    const a0=names('pn0'), a1=names('pn1'); const lab=document.createElement('span'); lab.className='lab'; lab.textContent=two()?(target==='pn1'?'2P →':'1P →'):''; mount.append(lab);
     for(const n of r){ const b=document.createElement('button'); b.type='button'; b.className='st'+(a0.includes(n)?' p0':a1.includes(n)?' p1':''); b.textContent=n;
       b.onclick=()=>{ const t=two()?target:'pn0'; let x=names('pn0'), y=names('pn1');
         if(x.includes(n)){ x=x.filter(v=>v!==n); put('pn0',x); } else if(y.includes(n)){ y=y.filter(v=>v!==n); put('pn1',y); } else { const arr=t==='pn1'?y:x; arr.push(n); put(t,arr); } renderRoster(); }; mount.append(b); }
