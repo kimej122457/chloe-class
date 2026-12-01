@@ -67,6 +67,56 @@ input.name:focus{outline:4px solid var(--sun)}
 .hud{position:fixed;left:10px;right:10px;bottom:12px;z-index:4;display:flex;justify-content:space-between;pointer-events:none}
 .hud button{pointer-events:auto;width:48px;height:48px;font:22px 'Jua';padding:0;border-radius:999px;border:5px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--ink)}
 </style>
+<style>
+#setup{padding:18px!important;align-items:flex-start!important;overflow:auto}
+.card.v2{width:min(1240px,98vw)!important;max-height:none!important;overflow:visible!important;border:0!important;border-radius:32px!important;background:rgba(255,255,255,.96)!important;box-shadow:0 18px 50px rgba(40,90,140,.18)!important;padding:22px 28px 18px!important;margin:auto;color:#2f4a63}
+.v2 .hdr{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.v2 .logo{font-size:clamp(38px,4.4vw,56px)!important;text-align:left!important;margin:0!important}
+.v2 .sub{display:none}
+.v2 .topMenu{display:flex;gap:8px;flex-wrap:wrap}
+.v2 .topMenu a,.v2 .topMenu .opt{font:16px 'Jua'!important;min-height:0!important;margin:0!important;padding:8px 14px!important;border:0!important;border-radius:999px!important;background:#eef5fb!important;color:#2f4a63!important;box-shadow:none!important;text-decoration:none;display:inline-flex!important;align-items:center}
+.v2 .cchips{margin:10px 0 2px!important}
+.v2 .cchips button{background:#eef5fb!important;color:#4f6f8c!important}
+.v2 .cchips button.on{background:#2f4a63!important;color:#fff!important;box-shadow:0 4px 12px rgba(47,74,99,.25)}
+.v2 .cchips button.add{background:transparent!important;border:2px dashed #b5d6ef!important;color:#4f8fc0!important}
+.v2 .cols{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;margin-top:12px;align-items:start}
+@media (max-width:900px){.v2 .cols{grid-template-columns:1fr}}
+.v2 .pane{background:#fff;border-radius:24px;padding:16px 18px;box-shadow:0 0 0 2px #e6f0f8}
+.v2 .ph{font-size:22px;color:#2f4a63;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.v2 .ph small{font-size:15px;color:#9ab3c7}
+.v2 label{font-size:17px!important;margin:12px 0 6px!important;color:#4f6f8c}
+.v2 .opt{border:2px solid #d9e9f5!important;background:#fff!important;box-shadow:none!important;font-size:17px!important;min-height:0!important;padding:8px 14px!important;color:#2f4a63!important}
+.v2 .opt.on{background:#d6efff!important;border-color:#6cc8ff!important}
+.v2 .row[data-k="players"],.v2 #ctrlRow{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px}
+.v2 .row[data-k="players"] .opt{font-size:20px!important;padding:10px!important;border-width:3px!important;border-radius:999px!important}
+.v2 #ctrlRow .opt{border-radius:999px!important}
+.v2 #bSet{background-color:#f2f7fb!important}
+.v2 #bSave{background:#f2f7fb!important;height:44px}
+.v2 #words{height:min(40vh,360px);min-height:200px;font-size:21px!important;border:2px solid #dce8f2!important;border-radius:18px!important;background:#fbfdff!important}
+.v2 #words:focus{outline:none;border-color:#6cc8ff!important;box-shadow:0 0 0 4px #e2f3ff}
+.v2 .wnote{font-size:14px;color:#9ab3c7;margin:8px 2px 0}
+.v2 .cam{position:relative}
+.v2 #bpv{display:block;width:100%;aspect-ratio:16/9;max-height:34vh;object-fit:cover;border-radius:20px;background:#2c3e4f;transform:scaleX(-1)}
+.v2 .camOff{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#e6f3ff;font-size:20px;cursor:pointer;border-radius:20px;background:radial-gradient(circle at 50% 45%,#40566b,#26384a)}
+.v2 .camOff b{font-size:36px}
+.v2 .camOff span{font-size:15px;opacity:.75}
+.v2 .camOff .pl{position:absolute;top:10px;font-size:18px;padding:3px 12px;border-radius:999px;background:#fff3;font-style:normal}
+.v2 .split{position:absolute;top:0;bottom:0;left:50%;border-left:3px dashed rgba(255,255,255,.7);pointer-events:none}
+.v2 .camTools{display:flex;justify-content:flex-end;margin-top:4px}
+.v2 .camTools button{font:14px 'Jua';border:0;background:transparent;color:#9ab3c7;cursor:pointer;padding:4px 6px}
+.v2 .pane.touch .cam,.v2 .pane.touch .camTools{display:none}
+.v2 .nameRow{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
+.v2 .nameRow.two{grid-template-columns:1fr 1fr}
+.v2 .nameRow input.name{width:100%!important;min-width:0!important;margin:0;font:20px 'Jua'!important;text-align:center;padding:12px!important;border-radius:16px!important;border:3px solid #ffc7de!important;background:#fff!important;outline:none}
+.v2 .nameRow input#pn1{border-color:#bcdcff!important}
+.v2 #startBtn{font-size:40px!important;margin:16px 0 0!important;border-radius:22px!important;padding:14px!important;border:0!important;background:#ff6f91!important;box-shadow:0 8px 0 #e0507a!important}
+.v2 #msg{margin:8px 0 0;min-height:0}
+.v2 details.more{margin:16px 0 0;background:#f4f8fc;border-radius:18px;padding:10px 16px}
+.v2 details.more>summary{cursor:pointer;font-size:18px;color:#4f6f8c}
+.v2 details.more .row{gap:8px}
+.v2 .foot{margin-top:10px}
+.v2 .foot .note{margin:0!important;font-size:13px!important;text-align:left!important}
+</style>
 </head>
 <body>
 <video id="v" playsinline muted></video>
@@ -692,6 +742,39 @@ function bCtrl(){ try{ return localStorage.getItem('cc_ctrl')==='touch'?'touch':
 function drawCtrl(){ document.querySelectorAll('#ctrlRow .opt').forEach(b=>b.classList.toggle('on',b.dataset.v===bCtrl())); }
 $('ctrlRow').addEventListener('click',e=>{ const b=e.target.closest('.opt'); if(!b) return; try{ localStorage.setItem('cc_ctrl',b.dataset.v); }catch(err){} drawCtrl(); try{ sfx.click(); }catch(err){} });
 window.addEventListener('storage',e=>{ if(e.key==='cc_ctrl') drawCtrl(); }); drawCtrl();
+// ---- 가로 대기 화면 (Grab & Go!와 같은 구성)
+(function(){ const card=document.querySelector('#setup .card'); if(!card) return; card.classList.add('v2');
+  const el=(t,c,h)=>{ const e=document.createElement(t); if(c) e.className=c; if(h!=null) e.innerHTML=h; return e; };
+  const logo=card.querySelector('.logo'), hdr=el('div','hdr'), menu=el('div','topMenu'); card.insertBefore(hdr,logo); hdr.append(logo,menu);
+  const hb=$('homeBtn'); hb.removeAttribute('style'); if(location.protocol==='file:') hb.style.display='none'; hb.textContent='🏠 게임 목록'; menu.append(hb,$('rankBtn')); $('rankBtn').removeAttribute('style'); $('rankBtn').textContent='🏆 순위';
+  const chips=$('cchips'); hdr.after(chips);
+  const cols=el('div','cols'), L=el('div','pane'), R=el('div','pane'); cols.append(L,R); chips.after(cols);
+  const setRow=$('bSet').parentElement; L.append(el('div','ph','📝 단어 <small>한 줄에 하나씩 · 영어 - 뜻</small>'),setRow,$('words'),el('p','wnote','반마다 따로 저장돼요 · Grab &amp; Go!와 같이 써요'));
+  const pl=card.querySelector('.row[data-k="players"]'), namesRow=$('pn0').parentElement;
+  R.append(el('div','ph','🙋 누가 해요?'),pl,$('ctrlRow'));
+  const cam=el('div','cam','<video id="bpv" muted playsinline></video>'); const off=el('div','camOff','<b>📷</b>눌러서 카메라 켜기<span>손이 잘 보이는지 확인해요</span><i class="pl" style="left:12px">1P</i><i class="pl" style="right:12px">2P</i>'); const sp=el('div','split'); cam.append(off,sp); R.append(cam);
+  const ct=el('div','camTools','<button type="button">카메라 끄기</button>'); R.append(ct);
+  const nr=el('div','nameRow'); nr.append($('pn0'),$('pn1')); R.append(nr); namesRow.remove();
+  window.ccMountRoster(nr);
+  R.append($('startBtn'),$('msg'));
+  const more=el('details','more','<summary>⚙️ 설정 더 보기</summary>'); cols.after(more);
+  for(const k of ['time','speed','dir','press','theme','cam','fog']){ const row=card.querySelector(`.row[data-k="${k}"]`); if(!row) continue; const lb=row.previousElementSibling; if(lb&&lb.tagName==='LABEL') more.append(lb); more.append(row); }
+  const foot=el('div','foot'); more.after(foot); card.querySelectorAll(':scope > p.note').forEach(n=>foot.append(n));
+  card.querySelectorAll(':scope > label').forEach(n=>n.remove());
+  // 카메라 미리 보기: 게임과 같은 영상을 그대로 써요
+  const pv=$('bpv'); let pvOn=false;
+  async function showPv(){ try{ if(!video.srcObject){ const st=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user',frameRate:{ideal:60}},audio:false}); video.srcObject=st; try{ await video.play(); }catch(e){} } pv.srcObject=video.srcObject; await pv.play().catch(()=>{}); pvOn=true; }catch(e){ $('msg').textContent='카메라를 켜지 못했어요. 다른 프로그램이 쓰고 있는지 확인해 주세요.'; } refresh(); }
+  function hidePv(){ pv.srcObject=null; pvOn=false; if(!camOK&&video.srcObject){ video.srcObject.getTracks().forEach(t=>t.stop()); video.srcObject=null; } refresh(); }
+  off.addEventListener('click',()=>{ if(!pvOn) showPv(); }); ct.firstChild.addEventListener('click',hidePv);
+  function refresh(){ const two=opts.players===2, touch=bCtrl()==='touch'; R.classList.toggle('touch',touch); nr.classList.toggle('two',two); $('pn1').style.display=two?'':'none';
+    off.style.display=pvOn?'none':''; sp.style.display=two&&pvOn?'':'none'; off.querySelectorAll('.pl').forEach(x=>x.style.display=two?'':'none'); ct.style.display=pvOn?'':'none';
+    $('pn0').placeholder=two?'1P 이름 (왼쪽)':'이름 · 여러 명은 쉼표로'; $('pn1').placeholder='2P 이름 (오른쪽)'; if(touch&&pvOn) hidePv(); }
+  document.addEventListener('click',()=>setTimeout(refresh,60)); refresh();
+  $('startBtn').addEventListener('click',()=>{ pv.srcObject=null; pvOn=false; },true);
+  $('nextBtn').addEventListener('click',()=>setTimeout(()=>{ if(video.srcObject&&bCtrl()!=='touch'){ pv.srcObject=video.srcObject; pv.play().catch(()=>{}); pvOn=true; refresh(); } },50));
+  try{ if(location.protocol!=='file:'&&navigator.permissions) navigator.permissions.query({name:'camera'}).then(p=>{ if(p.state==='granted'&&!pvOn&&bCtrl()!=='touch') showPv(); }).catch(()=>{}); }catch(e){}
+})();
+
 $('startBtn').addEventListener('click',async()=>{
   words=parseWords($('words').value);
   if(words.length<4){ $('msg').textContent='단어를 4개 이상 넣어 주세요. (형식: borrow - 빌리다)'; return; }
@@ -737,7 +820,7 @@ $('words').addEventListener('input',()=>{ try{ localStorage.setItem(WK(),$('word
 window.addEventListener('storage',e=>{ if(!e.key||!/^(cc_|dragWords)/.test(e.key)) return; if($('setup').classList.contains('hide')) return; const a=document.activeElement; if(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT')) return; renderChips(); loadWords(); fillSets(); classHook(); });
 function syncNameInputs(){ const two=opts.players===2; $('pn1').style.display=two?'':'none'; $('pn0').placeholder=two?'1P 이름 · 쉼표로':'이름 · 여러 명은 쉼표로'; }
 loadNames();
-window.ccOnChange=()=>{ renderChips(); loadWords(); fillSets(); classHook(); }; window.ccMountRoster($('pn0').parentElement);
+window.ccOnChange=()=>{ renderChips(); loadWords(); fillSets(); classHook(); }; 
 document.querySelector('.row[data-k="players"]').addEventListener('click',()=>setTimeout(syncNameInputs,0));
 function setupSave(){ // 게임이 끝나면 시작할 때 쓴 이름으로 자동 저장
   const all=loadRank(), ids=[], names=[], msgs=[];
@@ -787,12 +870,21 @@ resize();
 #ccMgr .acts .pri{background:#7fd1b0;color:#fff}
 #ccMgr .acts .del{background:transparent;color:#d46a6a}
 #ccMgr .hint{font-size:14px;color:#9bb3aa;margin:6px 2px 0}
-.ccRoster{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-family:'Jua',sans-serif}
-.ccRoster .st{font:17px 'Jua';border:2px solid #ece6da;background:#fff;color:#3b5a4f;border-radius:999px;padding:5px 13px;cursor:pointer}
-.ccRoster .st.p0{background:#ffe3ee;border-color:#ffb3cf}
-.ccRoster .st.p1{background:#e1efff;border-color:#9fcbff}
-.ccRoster .mini{font:15px 'Jua';border:0;background:transparent;color:#5d9c84;cursor:pointer;padding:5px 6px}
-.ccRoster .lab{font-size:15px;color:#8aa89c}
+.ccRoster{margin-top:10px;background:#f8f6f0;border-radius:18px;padding:10px 12px;font-family:'Jua',sans-serif}
+.ccRoster .top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.ccRoster .seg{display:inline-flex;background:#ece7dc;border-radius:999px;padding:3px}
+.ccRoster .seg button{font:15px 'Jua';border:0;background:transparent;border-radius:999px;padding:5px 14px;cursor:pointer;color:#7d8f88}
+.ccRoster .seg button.on.t0{background:#ff8fb8;color:#fff}
+.ccRoster .seg button.on.t1{background:#6fb0ff;color:#fff}
+.ccRoster .acts{display:flex;gap:2px;margin-left:auto}
+.ccRoster .mini{font:15px 'Jua';border:0;background:transparent;color:#5d9c84;cursor:pointer;padding:4px 8px;border-radius:10px;height:30px}
+.ccRoster .mini:hover{background:#ece7dc}
+.ccRoster .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
+.ccRoster .st{font:17px 'Jua';height:38px;border:2px solid #e8e2d6;background:#fff;color:#3b5a4f;border-radius:12px;padding:0 6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ccRoster .st.p0{background:#ffe3ee;border-color:#ff9fc3;color:#b0386a}
+.ccRoster .st.p1{background:#e1efff;border-color:#8cc0ff;color:#2a64b0}
+.ccRoster .lab{font-size:16px;color:#7d8f88}
+.ccRoster .empty{display:flex;justify-content:center}
 </style>
 <div id="ccMgr" class="hide"><div class="box">
   <h2>🏫 반 관리</h2><p class="sub2">두 게임에 똑같이 나와요</p>
@@ -836,14 +928,21 @@ resize();
   const put=(id,a)=>{ const el=$(id); if(!el) return; el.value=a.join(', '); el.dispatchEvent(new Event('input',{bubbles:true})); };
   const two=()=>{ const el=$('pn1'); return !!(el&&el.offsetParent!==null); };
   function renderRoster(){ if(!mount) return; const r=getRoster(cur()); mount.innerHTML='';
-    if(!r.length){ const b=document.createElement('button'); b.type='button'; b.className='mini'; b.textContent='👥 명단 넣기'; b.onclick=window.ccOpenMgr; mount.append(b); return; }
-    const a0=names('pn0'), a1=names('pn1'); const lab=document.createElement('span'); lab.className='lab'; lab.textContent=two()?(target==='pn1'?'2P →':'1P →'):''; mount.append(lab);
-    for(const n of r){ const b=document.createElement('button'); b.type='button'; b.className='st'+(a0.includes(n)?' p0':a1.includes(n)?' p1':''); b.textContent=n;
-      b.onclick=()=>{ const t=two()?target:'pn0'; let x=names('pn0'), y=names('pn1');
-        if(x.includes(n)){ x=x.filter(v=>v!==n); put('pn0',x); } else if(y.includes(n)){ y=y.filter(v=>v!==n); put('pn1',y); } else { const arr=t==='pn1'?y:x; arr.push(n); put(t,arr); } renderRoster(); }; mount.append(b); }
-    const all=document.createElement('button'); all.type='button'; all.className='mini'; all.textContent='👥 모두'; all.onclick=()=>{ if(two()){ put('pn0',r.filter((_,i)=>i%2===0)); put('pn1',r.filter((_,i)=>i%2===1)); } else put('pn0',[...r]); renderRoster(); }; mount.append(all);
-    const clr=document.createElement('button'); clr.type='button'; clr.className='mini'; clr.textContent='비우기'; clr.onclick=()=>{ put('pn0',[]); put('pn1',[]); renderRoster(); }; mount.append(clr);
-    const ed=document.createElement('button'); ed.type='button'; ed.className='mini'; ed.textContent='✏️ 명단'; ed.onclick=window.ccOpenMgr; mount.append(ed); }
+    const mk=(t,c,txt,fn)=>{ const e=document.createElement(t); if(c) e.className=c; if(txt!=null) e.textContent=txt; if(fn){ e.type='button'; e.onclick=fn; } return e; };
+    if(!r.length){ const w=mk('div','empty'); w.append(mk('button','mini','👥 학생 명단 넣기',window.ccOpenMgr)); mount.append(w); return; }
+    const isTwo=two(); if(!isTwo) target='pn0';
+    const top=mk('div','top');
+    if(isTwo){ const seg=mk('div','seg'); seg.append(mk('button','t0'+(target==='pn0'?' on':''),'1P에 넣기',()=>{ target='pn0'; renderRoster(); }),mk('button','t1'+(target==='pn1'?' on':''),'2P에 넣기',()=>{ target='pn1'; renderRoster(); })); top.append(seg); } else top.append(mk('span','lab','👥 학생 고르기'));
+    const acts=mk('div','acts');
+    acts.append(mk('button','mini','모두',()=>{ if(isTwo){ put('pn0',r.filter((_,i)=>i%2===0)); put('pn1',r.filter((_,i)=>i%2===1)); } else put('pn0',[...r]); renderRoster(); }),
+      mk('button','mini','비우기',()=>{ put('pn0',[]); put('pn1',[]); renderRoster(); }), mk('button','mini','✏️ 명단',window.ccOpenMgr));
+    top.append(acts); mount.append(top);
+    const a0=names('pn0'), a1=names('pn1'), g=mk('div','grid');
+    for(const n of r){ const b=mk('button','st'+(a0.includes(n)?' p0':isTwo&&a1.includes(n)?' p1':''),n,()=>{ let x=names('pn0'), y=names('pn1');
+        if(x.includes(n)){ x=x.filter(v=>v!==n); put('pn0',x); if(isTwo&&target==='pn1'){ y.push(n); put('pn1',y); } }
+        else if(isTwo&&y.includes(n)){ y=y.filter(v=>v!==n); put('pn1',y); if(target==='pn0'){ x.push(n); put('pn0',x); } }
+        else { if(target==='pn1'&&isTwo){ y.push(n); put('pn1',y); } else { x.push(n); put('pn0',x); } } renderRoster(); }); b.title=n; g.append(b); }
+    mount.append(g); }
   window.ccRenderRoster=renderRoster;
   window.ccMountRoster=el=>{ mount=document.createElement('div'); mount.className='ccRoster'; el.after(mount); renderRoster();
     ['pn0','pn1'].forEach(id=>{ const e=$(id); if(e){ e.addEventListener('input',()=>setTimeout(renderRoster,0)); e.addEventListener('focus',()=>setTimeout(renderRoster,0)); } });
