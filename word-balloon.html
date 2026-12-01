@@ -169,7 +169,7 @@ function loadWords(){ let v=null; try{ v=localStorage.getItem(WK()); if(v==null&
 function fillSets(){ const o=loadSets(), names=Object.keys(o).sort((a,b)=>a.localeCompare(b,'ko',{numeric:true})); $('bSet').innerHTML=`<option value="">📚 저장한 목록 ${names.length}개 — 골라서 불러오기</option>`+names.map(n=>`<option>${n.replace(/[<>&]/g,'')}</option>`).join(''); }
 function renderChips(){ const box=$('cchips'), cur=curClass(); box.innerHTML='<span style="font-size:18px">🏫</span>';
   for(const c of classList()){ const b=document.createElement('button'); b.type='button'; b.textContent=c; if(c===cur) b.className='on'; b.onclick=()=>{ try{ localStorage.setItem('cc_class',c); }catch(e){} renderChips(); loadWords(); fillSets(); try{ classHook(); }catch(e){} $('msg').textContent=`🏫 ${c} 단어를 열었어요.`; }; box.append(b); }
-  const a=document.createElement('button'); a.type='button'; a.className='add'; a.textContent='＋ 새 반'; a.onclick=()=>{ const n=(prompt('새 반 이름 (예: LSC2-2C, 월수 3시반)')||'').trim().slice(0,20); if(!n) return; const l=classList(); if(!l.includes(n)){ l.push(n); try{ localStorage.setItem('cc_classes',JSON.stringify(l)); }catch(e){} } try{ localStorage.setItem('cc_class',n); }catch(e){} renderChips(); loadWords(); fillSets(); try{ classHook(); }catch(e){} }; box.append(a); }
+  const a=document.createElement('button'); a.type='button'; a.className='add'; a.textContent='✏️ 반 · 학생 관리'; a.onclick=()=>window.ccOpenMgr(); if(0)a.onclick=()=>{ const n=(prompt('새 반 이름 (예: LSC2-2C, 월수 3시반)')||'').trim().slice(0,20); if(!n) return; const l=classList(); if(!l.includes(n)){ l.push(n); try{ localStorage.setItem('cc_classes',JSON.stringify(l)); }catch(e){} } try{ localStorage.setItem('cc_class',n); }catch(e){} renderChips(); loadWords(); fillSets(); try{ classHook(); }catch(e){} }; box.append(a); }
 $('bSet').addEventListener('change',e=>{ const n=e.target.value; if(!n) return; const o=loadSets(); if(o[n]==null) return; $('words').value=o[n]; try{ localStorage.setItem(WK(),o[n]); }catch(err){} $('msg').textContent=`📚 '${n}' 목록을 불러왔어요.`; });
 $('bSave').addEventListener('click',()=>{ const n=(prompt('목록 이름 (예: Jungle Book Ch.2)')||'').trim().slice(0,40); if(!n) return; const o=loadSets(); if(o[n]!=null&&!confirm(`'${n}' 목록이 이미 있어요. 덮어쓸까요?`)) return; o[n]=$('words').value; try{ localStorage.setItem(SETK(),JSON.stringify(o)); }catch(e){} fillSets(); $('bSet').value=n; $('msg').textContent=`💾 '${n}'으로 저장했어요.`; });
 renderChips(); loadWords(); fillSets();
@@ -733,6 +733,7 @@ $('words').addEventListener('input',()=>{ try{ localStorage.setItem(WK(),$('word
 window.addEventListener('storage',e=>{ if(!e.key||!/^(cc_|dragWords)/.test(e.key)) return; if($('setup').classList.contains('hide')) return; const a=document.activeElement; if(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT')) return; renderChips(); loadWords(); fillSets(); classHook(); });
 function syncNameInputs(){ const two=opts.players===2; $('pn1').style.display=two?'':'none'; $('pn0').placeholder=two?'1P 이름 · 쉼표로':'이름 · 여러 명은 쉼표로'; }
 loadNames();
+window.ccOnChange=()=>{ renderChips(); loadWords(); fillSets(); classHook(); }; window.ccMountRoster($('pn0').parentElement);
 document.querySelector('.row[data-k="players"]').addEventListener('click',()=>setTimeout(syncNameInputs,0));
 function setupSave(){ // 게임이 끝나면 시작할 때 쓴 이름으로 자동 저장
   const all=loadRank(), ids=[], names=[], msgs=[];
@@ -759,5 +760,93 @@ $('rkReset').addEventListener('click',()=>{ if(!rkArm){ rkArm=true; $('rkReset')
 resize();
 }
 </script>
+<style>
+#ccMgr{position:fixed;inset:0;z-index:9999;background:rgba(30,45,40,.45);display:flex;align-items:center;justify-content:center;padding:16px;font-family:'Jua',sans-serif}
+#ccMgr.hide{display:none}
+#ccMgr .box{background:#fffdf8;border-radius:28px;width:min(900px,96vw);max-height:92vh;overflow:auto;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,.25);color:#3b5a4f}
+#ccMgr h2{margin:0 0 4px;font-size:30px;font-weight:normal}
+#ccMgr .sub2{color:#8aa89c;font-size:16px;margin:0 0 14px}
+#ccMgr .grid{display:grid;grid-template-columns:230px 1fr;gap:16px}
+@media (max-width:700px){#ccMgr .grid{grid-template-columns:1fr}}
+#ccMgr .cls{display:flex;flex-direction:column;gap:8px}
+#ccMgr .cls button{font:19px 'Jua';text-align:left;border:0;border-radius:16px;padding:11px 14px;background:#f1eee7;color:#3b5a4f;cursor:pointer;display:flex;justify-content:space-between}
+#ccMgr .cls button small{font-size:14px;opacity:.6}
+#ccMgr .cls button.on{background:#3b5a4f;color:#fff}
+#ccMgr .cls button.add{background:transparent;border:2px dashed #b9d9cc;color:#5d9c84;justify-content:center}
+#ccMgr .ed{background:#fff;border-radius:22px;padding:14px 16px;box-shadow:0 0 0 2px #f1ece2}
+#ccMgr label{display:block;font-size:17px;margin:4px 0 6px;color:#5d7c70}
+#ccMgr input,#ccMgr textarea{width:100%;box-sizing:border-box;font:20px 'Jua';border:2px solid #e8e2d6;border-radius:14px;padding:10px 12px;background:#fffdf8;color:#2e3b37}
+#ccMgr textarea{height:min(40vh,320px);line-height:1.5;resize:vertical}
+#ccMgr input:focus,#ccMgr textarea:focus{outline:none;border-color:#7fd1b0}
+#ccMgr .acts{display:flex;justify-content:space-between;gap:8px;margin-top:12px;flex-wrap:wrap}
+#ccMgr .acts button{font:18px 'Jua';border:0;border-radius:14px;padding:10px 18px;cursor:pointer;background:#f1eee7;color:#3b5a4f}
+#ccMgr .acts .pri{background:#7fd1b0;color:#fff}
+#ccMgr .acts .del{background:transparent;color:#d46a6a}
+#ccMgr .hint{font-size:14px;color:#9bb3aa;margin:6px 2px 0}
+.ccRoster{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-family:'Jua',sans-serif}
+.ccRoster .st{font:17px 'Jua';border:2px solid #ece6da;background:#fff;color:#3b5a4f;border-radius:999px;padding:5px 13px;cursor:pointer}
+.ccRoster .st.p0{background:#ffe3ee;border-color:#ffb3cf}
+.ccRoster .st.p1{background:#e1efff;border-color:#9fcbff}
+.ccRoster .mini{font:15px 'Jua';border:0;background:transparent;color:#5d9c84;cursor:pointer;padding:5px 6px}
+.ccRoster .lab{font-size:15px;color:#8aa89c}
+</style>
+<div id="ccMgr" class="hide"><div class="box">
+  <h2>🏫 반 · 학생 명단</h2><p class="sub2">여기서 정리해 두면 단어 풍선 팡팡과 Grab &amp; Go! 둘 다에 똑같이 나와요.</p>
+  <div class="grid"><div class="cls" id="ccCls"></div>
+  <div class="ed"><label>반 이름</label><input id="ccName" maxlength="20">
+    <label style="margin-top:12px">학생 이름 <span style="font-size:14px;color:#9bb3aa">— 한 줄에 한 명 (쉼표로 이어 써도 돼요)</span></label>
+    <textarea id="ccSt" placeholder="Ellie&#10;Delbert&#10;John"></textarea>
+    <p class="hint" id="ccHint"></p>
+    <div class="acts"><button type="button" class="del" id="ccDel">🗑 이 반 지우기</button><span style="display:flex;gap:8px"><button type="button" id="ccUse">이 반으로 열기</button><button type="button" class="pri" id="ccClose">완료</button></span></div>
+  </div></div></div></div>
+<script>
+(function(){ const CLS0='우리 반', $=id=>document.getElementById(id), LS=localStorage;
+  const list=()=>{ try{ const a=JSON.parse(LS.getItem('cc_classes')||'[]'); return Array.isArray(a)&&a.length?a:[CLS0]; }catch(e){ return [CLS0]; } };
+  const cur=()=>{ try{ const c=LS.getItem('cc_class'); return c&&list().includes(c)?c:list()[0]; }catch(e){ return CLS0; } };
+  const suf=c=>c===CLS0?'':'__'+c;
+  const getRoster=c=>{ try{ const a=JSON.parse(LS.getItem('cc_roster'+suf(c))||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } };
+  const setRoster=(c,a)=>{ try{ LS.setItem('cc_roster'+suf(c),JSON.stringify(a)); }catch(e){} };
+  const split=t=>[...new Set(String(t||'').split(/[\n,，、]/).map(x=>x.trim().slice(0,12)).filter(Boolean))];
+  const changed=()=>{ try{ window.ccOnChange&&window.ccOnChange(); }catch(e){} renderRoster(); };
+  window.ccRoster=getRoster;
+  let sel=null;
+  function drawCls(){ const box=$('ccCls'); box.innerHTML=''; for(const c of list()){ const b=document.createElement('button'); b.type='button'; if(c===sel) b.className='on'; b.innerHTML=`<span></span><small>${getRoster(c).length}명</small>`; b.firstChild.textContent=c+(c===cur()?' ✓':''); b.onclick=()=>{ sel=c; drawAll(); }; box.append(b); }
+    const a=document.createElement('button'); a.type='button'; a.className='add'; a.textContent='＋ 새 반'; a.onclick=()=>{ let n='새 반', k=2; while(list().includes(n)) n='새 반 '+(k++); const l=list(); if(!LS.getItem('cc_classes')) { /* 처음이면 기본 반도 목록에 */ } l.push(n); try{ LS.setItem('cc_classes',JSON.stringify(l)); }catch(e){} sel=n; drawAll(); setTimeout(()=>{ $('ccName').focus(); $('ccName').select(); },30); changed(); }; box.append(a); }
+  function drawAll(){ if(!list().includes(sel)) sel=cur(); drawCls(); $('ccName').value=sel; $('ccName').disabled=sel===CLS0; $('ccSt').value=getRoster(sel).join('\n'); $('ccDel').style.visibility=list().length>1?'':'hidden'; $('ccUse').style.display=sel===cur()?'none':''; $('ccHint').textContent=sel===CLS0?'"우리 반"은 기본 반이라 이름을 바꿀 수 없어요. 새 반을 만들어 쓰세요.':''; }
+  $('ccSt').addEventListener('input',()=>{ setRoster(sel,split($('ccSt').value)); drawCls(); renderRoster(); });
+  $('ccName').addEventListener('change',()=>{ const old=sel, n=$('ccName').value.trim().slice(0,20); if(!n||n===old||old===CLS0){ $('ccName').value=old; return; } if(list().includes(n)){ alert('같은 이름의 반이 이미 있어요.'); $('ccName').value=old; return; }
+    const from='__'+old, to='__'+n, keys=[]; for(let i=0;i<LS.length;i++){ const k=LS.key(i); if(k&&k.endsWith(from)) keys.push(k); }
+    for(const k of keys){ const v=LS.getItem(k); LS.setItem(k.slice(0,-from.length)+to,v); LS.removeItem(k); }
+    const l=list().map(x=>x===old?n:x); LS.setItem('cc_classes',JSON.stringify(l)); if(LS.getItem('cc_class')===old) LS.setItem('cc_class',n); sel=n; drawAll(); changed(); });
+  $('ccDel').onclick=()=>{ const c=sel; if(list().length<=1) return; if(!confirm(`'${c}' 반을 지울까요? 그 반의 학생 명단·단어·순위도 함께 지워져요.`)) return;
+    const s=suf(c), keys=[]; for(let i=0;i<LS.length;i++){ const k=LS.key(i); if(!k) continue; if(s? k.endsWith(s) : /^(cc_roster|cc_names|dragWords|dragSents|cc_sets_word|cc_sets_sent)$/.test(k)) keys.push(k); } keys.forEach(k=>LS.removeItem(k));
+    LS.setItem('cc_classes',JSON.stringify(list().filter(x=>x!==c))); if(cur()===c||LS.getItem('cc_class')===c) LS.setItem('cc_class',list()[0]); sel=cur(); drawAll(); changed(); };
+  $('ccUse').onclick=()=>{ try{ LS.setItem('cc_class',sel); }catch(e){} drawAll(); changed(); };
+  const close=()=>{ $('ccMgr').classList.add('hide'); changed(); };
+  $('ccClose').onclick=close; $('ccMgr').addEventListener('click',e=>{ if(e.target.id==='ccMgr') close(); });
+  window.ccOpenMgr=()=>{ if(!LS.getItem('cc_classes')) try{ LS.setItem('cc_classes',JSON.stringify(list())); }catch(e){} sel=cur(); drawAll(); $('ccMgr').classList.remove('hide'); };
+  // 이름 칸 아래 학생 버튼: 누르면 이름 칸에 넣고 빼요
+  let mount=null, target='pn0';
+  ['pn0','pn1'].forEach(id=>{ const el=$(id); if(el) el.addEventListener('focus',()=>{ target=id; }); });
+  const names=id=>split(($(id)||{}).value||'');
+  const put=(id,a)=>{ const el=$(id); if(!el) return; el.value=a.join(', '); el.dispatchEvent(new Event('input',{bubbles:true})); };
+  const two=()=>{ const el=$('pn1'); return !!(el&&el.offsetParent!==null); };
+  function renderRoster(){ if(!mount) return; const r=getRoster(cur()); mount.innerHTML='';
+    if(!r.length){ const b=document.createElement('button'); b.type='button'; b.className='mini'; b.textContent='👥 이 반 학생 명단 미리 저장하기'; b.onclick=window.ccOpenMgr; mount.append(b); return; }
+    const a0=names('pn0'), a1=names('pn1'); const lab=document.createElement('span'); lab.className='lab'; lab.textContent=two()?(target==='pn1'?'2P에 넣기 →':'1P에 넣기 →'):'눌러서 넣기 →'; mount.append(lab);
+    for(const n of r){ const b=document.createElement('button'); b.type='button'; b.className='st'+(a0.includes(n)?' p0':a1.includes(n)?' p1':''); b.textContent=n;
+      b.onclick=()=>{ const t=two()?target:'pn0'; let x=names('pn0'), y=names('pn1');
+        if(x.includes(n)){ x=x.filter(v=>v!==n); put('pn0',x); } else if(y.includes(n)){ y=y.filter(v=>v!==n); put('pn1',y); } else { const arr=t==='pn1'?y:x; arr.push(n); put(t,arr); } renderRoster(); }; mount.append(b); }
+    const all=document.createElement('button'); all.type='button'; all.className='mini'; all.textContent='👥 모두'; all.onclick=()=>{ if(two()){ put('pn0',r.filter((_,i)=>i%2===0)); put('pn1',r.filter((_,i)=>i%2===1)); } else put('pn0',[...r]); renderRoster(); }; mount.append(all);
+    const clr=document.createElement('button'); clr.type='button'; clr.className='mini'; clr.textContent='비우기'; clr.onclick=()=>{ put('pn0',[]); put('pn1',[]); renderRoster(); }; mount.append(clr);
+    const ed=document.createElement('button'); ed.type='button'; ed.className='mini'; ed.textContent='✏️ 명단'; ed.onclick=window.ccOpenMgr; mount.append(ed); }
+  window.ccRenderRoster=renderRoster;
+  window.ccMountRoster=el=>{ mount=document.createElement('div'); mount.className='ccRoster'; el.after(mount); renderRoster();
+    ['pn0','pn1'].forEach(id=>{ const e=$(id); if(e){ e.addEventListener('input',()=>setTimeout(renderRoster,0)); e.addEventListener('focus',()=>setTimeout(renderRoster,0)); } });
+    document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-k="players"]')) setTimeout(renderRoster,60); }); };
+  window.addEventListener('storage',e=>{ if(e.key&&e.key.startsWith('cc_')) renderRoster(); });
+})();
+</script>
+
 </body>
 </html>
