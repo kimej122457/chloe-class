@@ -727,6 +727,26 @@ function boardBox(p){ const pw=p.x1-p.x0, key=opts.mode==='word'?'uiR0':'uiT0', 
     return {key,x:L,y:8,w:bw,h:bh,cx:L+bw/2}; }
   const bh=Math.round(Math.min(H*0.2,190*U+20)), bw=Math.min(pw*0.58,bh*asp*1.6);
   return {key,x:cx-bw/2,y:8,w:bw,h:bh,cx}; }
+function koPanelBox(p){ const pw=p.x1-p.x0, hh=hudH();
+  if(pw<600){ const B=boardBox(p); return {L:B.x,R:B.x+B.w,y:B.y,maxH:Math.max(B.h,H*0.16)}; }
+  if(opts.players===2){ const tw=timerW(), kw=tickW(), L=p.i===0?p.x0+kw+18:W/2+tw/2+10, R=p.i===0?W/2-tw/2-10:p.x1-kw-18; return {L,R,y:10,maxH:Math.max(hh,H*0.24)}; }
+  const L=timerW()+28, R=W-tickW()-30; return {L,R,y:10,maxH:Math.max(hh,H*0.26)}; }
+function wrapKo(txt,maxW,maxLines,big,small,font,maxH){ const words=String(txt).split(/\s+/).filter(Boolean);
+  for(let s=big;s>=small;s-=2){ ctx.font=`${s}px ${font}`; const lines=[]; let cur='';
+    for(const w of words){ const t=cur?cur+' '+w:w; if(ctx.measureText(t).width<=maxW||!cur) cur=t; else { lines.push(cur); cur=w; } } if(cur) lines.push(cur);
+    if(lines.length<=maxLines&&lines.every(l=>ctx.measureText(l).width<=maxW)&&(!maxH||lines.length*s*1.22+s*0.9<=maxH)) return {s,lines}; }
+  ctx.font=`${small}px ${font}`; const lines=[]; let cur=''; for(const w of words){ const t=cur?cur+' '+w:w; if(ctx.measureText(t).width<=maxW||!cur) cur=t; else { lines.push(cur); cur=w; } } if(cur) lines.push(cur); return {s:small,lines}; }
+function drawKoPanel(p,sc){ const txt=p.sent?(p.sent.ko||'단어를 순서대로 연결해요'):''; if(!txt) return;
+  const K=koPanelBox(p), w=K.R-K.L, padX=Math.max(14,w*0.04), font=fontOf(txt), two=opts.players===2||(p.x1-p.x0)<600;
+  const big=Math.round(two?Math.min(H*0.062,46):Math.min(H*0.085,64)), small=Math.round(two?Math.max(18,H*0.03):Math.max(22,H*0.036)), maxL=4;
+  const r=wrapKo(txt,w-padX*2,maxL,big,small,font,K.maxH), lh=Math.round(r.s*1.22), ph=Math.min(K.maxH,Math.max(r.lines.length*lh+r.s*0.9,big*1.7)), cx=K.L+w/2, cy=K.y+ph/2;
+  ctx.save(); ctx.translate(cx,cy); ctx.scale(sc,sc);
+  rr(-w/2+4,-ph/2+7,w,ph,22*U); ctx.fillStyle='rgba(30,50,110,0.25)'; ctx.fill();
+  rr(-w/2,-ph/2,w,ph,22*U); ctx.fillStyle='#fffdf6'; ctx.fill(); ctx.lineWidth=Math.max(4,LW*1.2); ctx.strokeStyle='#3a5bb0'; ctx.stroke();
+  rr(-w/2+7*U,-ph/2+7*U,w-14*U,ph-14*U,16*U); ctx.lineWidth=Math.max(1.5,LW*0.4); ctx.strokeStyle='#bcd0f3'; ctx.stroke();
+  ctx.fillStyle=INK; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font=`${r.s}px ${font}`;
+  const n=r.lines.length, y0=-(n-1)*lh/2; r.lines.forEach((l,i)=>{ ctx.save(); ctx.beginPath(); ctx.rect(-w/2+6,-ph/2+4,w-12,ph-8); ctx.clip(); ctx.fillText(l,0,y0+i*lh+2); ctx.restore(); });
+  ctx.restore(); }
 function tickW(){ return Math.round(hudH()*(opts.mode==='word'?1.15:1.0))*(opts.mode==='word'?378/503:358/388); }
 function timerW(){ return Math.round(hudH()*(opts.players===2?0.95:1.25))*(opts.mode==='word'?473/531:485/566); }
 function hudH(){ const pw=W/opts.players; return pw<600?Math.round(Math.min(pw*0.26,H*0.11)):Math.round(Math.min(H*0.27,250*U+24)); }
@@ -1097,7 +1117,8 @@ function draw(now,dt){
   for(const p of players){
     if(opts.mode==='word') (p.cust||[]).forEach((cu,k)=>{ if(!cu.served) withSeat(p,k,()=>drawBubble(p,hintText(cu.target),now)); });
     const B=boardBox(p), sc=1+(p.boardPop||0)*0.1, ix=opts.mode==='word'?[0.081,0.915,0.317,0.821]:[0.054,0.946,0.31,0.711];
-    if(opts.mode!=='word'){
+    if(opts.mode!=='word'){ drawKoPanel(p,sc); }
+    if(false){
     ctx.save(); ctx.translate(B.cx,B.y+B.h/2); ctx.scale(sc,sc); uiImg(B.key,-B.w/2,-B.h/2,B.w,B.h);
     const tx0=-B.w/2+B.w*ix[0], tx1=-B.w/2+B.w*ix[1], ty0=-B.h/2+B.h*ix[2], ty1=-B.h/2+B.h*ix[3];
     const txt=opts.mode==='word'?(p.target?hintText(p.target):''):(p.sent?(p.sent.ko||'단어를 순서대로 연결해요'):'');
