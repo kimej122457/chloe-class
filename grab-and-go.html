@@ -508,6 +508,7 @@ function camHands(vid,lm,x0,ww,list){
     list.push({x:palmMode?mx(px):mx(L[8].x), y:palmMode?my(py):my(L[8].y), main:true, state, px:mx(px), py:my(py), pr:Math.max(W*0.09,Math.min(W*0.2,hs*1.3))}); } }
 let tipsA=[], tipsB=[];
 function detect(){
+  if(opts.ctrl==='touch'){ tips=[]; return; }
   if(!camOK||!hands||video.readyState<2){ tips=[]; return; }
   const two=twoCam()&&hands2&&video2.readyState>=2;
   let fresh=false;
@@ -737,8 +738,8 @@ function wrapKo(txt,maxW,maxLines,big,small,font,maxH){ const words=String(txt).
     if(lines.length<=maxLines&&lines.every(l=>ctx.measureText(l).width<=maxW)&&(!maxH||lines.length*s*1.22+s*0.9<=maxH)) return {s,lines}; }
   ctx.font=`${small}px ${font}`; const lines=[]; let cur=''; for(const w of words){ const t=cur?cur+' '+w:w; if(ctx.measureText(t).width<=maxW||!cur) cur=t; else { lines.push(cur); cur=w; } } if(cur) lines.push(cur); return {s:small,lines}; }
 function drawKoPanel(p,sc){ const txt=p.sent?(p.sent.ko||'단어를 순서대로 연결해요'):''; if(!txt) return;
-  const K=koPanelBox(p), w=K.R-K.L, padX=Math.max(14,w*0.04), font=fontOf(txt), two=opts.players===2||(p.x1-p.x0)<600;
-  const big=Math.round(two?Math.min(H*0.062,46):Math.min(H*0.085,64)), small=Math.round(two?Math.max(18,H*0.03):Math.max(22,H*0.036)), maxL=4;
+  const K=koPanelBox(p); if(p.slots&&p.slots.length){ const top=Math.min(...p.slots.map(s=>s.y-s.h*0.7)); K.maxH=Math.max(54,Math.min(K.maxH,top-K.y-10)); } const w=K.R-K.L, padX=Math.max(14,w*0.04), font=fontOf(txt), two=opts.players===2||(p.x1-p.x0)<600;
+  const big=Math.round(two?Math.min(H*0.062,46):Math.min(H*0.085,64)), small=Math.round(two?Math.max(16,H*0.026):Math.max(18,H*0.03)), maxL=5;
   const r=wrapKo(txt,w-padX*2,maxL,big,small,font,K.maxH), lh=Math.round(r.s*1.22), ph=Math.min(K.maxH,Math.max(r.lines.length*lh+r.s*0.9,big*1.7)), cx=K.L+w/2, cy=K.y+ph/2;
   ctx.save(); ctx.translate(cx,cy); ctx.scale(sc,sc);
   rr(-w/2+4,-ph/2+7,w,ph,22*U); ctx.fillStyle='rgba(30,50,110,0.25)'; ctx.fill();
@@ -1086,7 +1087,7 @@ function uiImg(k,x,y,w,h){ if(ok(k)) ctx.drawImage(IM[k],x,y,w,h); }
 function draw(now,dt){
   ctx.save(); if(shake) ctx.translate(Math.sin(now/18)*12*shake/0.25,0);
   for(const p of players) paintBG(p);
-  if(opts.cam==='show'&&camOK&&video.readyState>=2){ if(twoCam()&&video2.readyState>=2){ for(const [vd,x0] of [[video,0],[video2,W/2]]){ const vw=vd.videoWidth||1280, vh=vd.videoHeight||720, s2=Math.max(W/2/vw,H/vh), dw=vw*s2, dh=vh*s2; ctx.save(); ctx.beginPath(); ctx.rect(x0,0,W/2,H); ctx.clip(); ctx.globalAlpha=0.62; ctx.translate(x0+W/2,0); ctx.scale(-1,1); ctx.drawImage(vd,(W/2-dw)/2,(H-dh)/2,dw,dh); ctx.restore(); } }
+  if(opts.ctrl!=='touch'&&opts.cam==='show'&&camOK&&video.readyState>=2){ if(twoCam()&&video2.readyState>=2){ for(const [vd,x0] of [[video,0],[video2,W/2]]){ const vw=vd.videoWidth||1280, vh=vd.videoHeight||720, s2=Math.max(W/2/vw,H/vh), dw=vw*s2, dh=vh*s2; ctx.save(); ctx.beginPath(); ctx.rect(x0,0,W/2,H); ctx.clip(); ctx.globalAlpha=0.62; ctx.translate(x0+W/2,0); ctx.scale(-1,1); ctx.drawImage(vd,(W/2-dw)/2,(H-dh)/2,dw,dh); ctx.restore(); } }
     else { const {ox,oy,dw,dh}=coverRect(); ctx.save(); ctx.globalAlpha=0.62; ctx.translate(W,0); ctx.scale(-1,1); ctx.drawImage(video,ox,oy,dw,dh); ctx.restore(); } }
   const anyHeld=hgs.some(h=>h.g)||!!mouseGrab;
   for(const p of players){
@@ -1171,7 +1172,7 @@ function draw(now,dt){
   ctx.textAlign='center'; ctx.textBaseline='middle';
   for(const f of texts){ if(f.delay>0) continue; ctx.globalAlpha=Math.min(1,f.t*2); if(f.tm===undefined) f.tm=f.t; let sz=f.size*(f.big?1+Math.max(0,f.t-(f.tm-0.3))*1.5:1); ctx.font=`${sz}px 'Lilita One', Jua`; const tw=ctx.measureText(f.txt).width; if(tw>W*0.92) sz*=W*0.92/tw; outlined(f.txt,f.x,f.y,sz,f.col); }
   ctx.globalAlpha=1;
-  if(opts.cam==='small' && camOK && video.readyState>=2){
+  if(opts.ctrl!=='touch'&&opts.cam==='small' && camOK && video.readyState>=2){
     const pw=Math.min(opts.players===2?130:200,W*(opts.players===2?0.09:0.16)), ph=pw*(video.videoHeight/video.videoWidth||0.5625), px=opts.players===2?Math.round(W/2-pw-6):Math.round(10+timerW()+14), py=opts.players===2?Math.round(hudH()*0.95)+18:12; // 1인은 시계 오른쪽 옆 · 2인은 가운데 시계 아래 (보기 카드를 가리지 않게)
     ctx.save(); rr(px,py,pw,ph,12); ctx.clip(); ctx.translate(px+pw,py); ctx.scale(-1,1); ctx.drawImage(video,0,0,pw,ph); ctx.restore(); rr(px,py,pw,ph,12); fs();
     if(twoCam()&&video2.readyState>=2){ const qx=Math.round(W/2+6), ph2=pw*(video2.videoHeight/video2.videoWidth||0.5625); ctx.save(); rr(qx,py,pw,ph2,12); ctx.clip(); ctx.translate(qx+pw,py); ctx.scale(-1,1); ctx.drawImage(video2,0,0,pw,ph2); ctx.restore(); rr(qx,py,pw,ph2,12); fs(); }

@@ -316,6 +316,7 @@ async function initCamera(){
 }
 function coverRect(){ const vw=video.videoWidth||1280, vh=video.videoHeight||720, s=Math.max(W/vw,H/vh), dw=vw*s, dh=vh*s; return {ox:(W-dw)/2,oy:(H-dh)/2,dw,dh}; }
 function detect(){
+  if(bCtrl()==='touch'){ tips=[]; return; }
   if(!camOK||!hands||video.readyState<2){ tips=[]; return; }
   if(video.currentTime===lastVT){ tips=lastTips; return; }
   lastDet=performance.now();
@@ -467,7 +468,7 @@ const THEMES={
 };
 function drawWorld(t,dt){
   const th=THEMES[theme]; th.far(t,dt);
-  if(opts.cam==='show' && camOK && video.readyState>=2){ const {ox,oy,dw,dh}=coverRect(); ctx.save(); ctx.globalAlpha=0.5; ctx.translate(W,0); ctx.scale(-1,1); ctx.drawImage(video,ox,oy,dw,dh); ctx.restore(); }
+  if(bCtrl()!=='touch'&&opts.cam==='show' && camOK && video.readyState>=2){ const {ox,oy,dw,dh}=coverRect(); ctx.save(); ctx.globalAlpha=0.5; ctx.translate(W,0); ctx.scale(-1,1); ctx.drawImage(video,ox,oy,dw,dh); ctx.restore(); }
   th.mid(t,dt);
 }
 function drawHills(t){ THEMES[theme].near(t); }
@@ -685,7 +686,7 @@ function draw(now,dt){
   ctx.textAlign='center'; ctx.textBaseline='middle';
   for(const f of texts){ ctx.globalAlpha=Math.min(1,f.t*2); if(f.tm===undefined) f.tm=f.t; let sz=f.size*(f.big?1+Math.max(0,f.t-(f.tm-0.3))*1.5:1); ctx.font=`${sz}px 'Lilita One', Jua`; const tw=ctx.measureText(f.txt).width; if(tw>W*0.92) sz*=W*0.92/tw; outlined(f.txt,f.x,f.y,sz,f.col); }
   ctx.globalAlpha=1;
-  if(opts.cam==='small' && camOK && video.readyState>=2){
+  if(bCtrl()!=='touch'&&opts.cam==='small' && camOK && video.readyState>=2){
     const pw=Math.min(240,W*0.24), ph=pw*(video.videoHeight/video.videoWidth||0.5625), px=12, py=H-ph-Math.round(56*U)-28;
     ctx.save(); rr(px,py,pw,ph,12); ctx.clip(); ctx.translate(px+pw,py); ctx.scale(-1,1); ctx.drawImage(video,0,0,pw,ph); ctx.restore();
     rr(px,py,pw,ph,12); fs();
