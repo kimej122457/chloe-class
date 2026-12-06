@@ -37,7 +37,7 @@
   a.game{display:flex;flex-direction:column;padding:12px;border-radius:24px;background:var(--surface);color:inherit;text-decoration:none;border:1px solid var(--line);transition:border-color .15s var(--ease)}
   a.game:hover{border-color:var(--mint)}
   a.game:focus-visible{outline:2px solid var(--mint-ink);outline-offset:3px}
-  .shot{display:block;width:100%;height:auto;border-radius:12px;aspect-ratio:16/9}
+  .shot{display:block;width:100%;height:auto;border-radius:12px;aspect-ratio:16/9;object-fit:cover;background:#eee}
   .info{padding:16px 12px 8px}
   .title{display:flex;align-items:center;justify-content:space-between;gap:12px}
   .title b{font-weight:400;font-size:28px}
@@ -78,32 +78,7 @@
 
   <div class="games">
     <a class="game" href="grab-and-go.html">
-      <!-- 미리보기: 영어 식당 주문대 -->
-      <svg class="shot" viewBox="0 0 480 270" role="img" aria-label="영어 식당 미리보기 — 주문서의 뜻에 맞는 영어 카드를 손으로 집는 장면">
-        <rect width="480" height="270" fill="#fdf3e1"/>
-        <rect y="186" width="480" height="84" fill="#f1dcb8"/>
-        <rect y="186" width="480" height="6" fill="#e4c896"/>
-        <!-- 주문서 -->
-        <g transform="translate(176 28)">
-          <rect width="128" height="72" rx="10" fill="#fff" stroke="#e8d8bd"/>
-          <text x="64" y="28" text-anchor="middle" font-family="Jua,sans-serif" font-size="14" fill="#8a7a60">주문</text>
-          <text x="64" y="56" text-anchor="middle" font-family="Jua,sans-serif" font-size="24" fill="#1f1d2b">도서관</text>
-        </g>
-        <!-- 카드 -->
-        <g font-family="Jua,sans-serif" font-size="20" text-anchor="middle" fill="#1f1d2b">
-          <g transform="translate(56 170) rotate(-4)"><rect width="104" height="56" rx="10" fill="#fff" stroke="#e8d8bd"/><text x="52" y="35">brave</text></g>
-          <g transform="translate(320 172) rotate(3)"><rect width="104" height="56" rx="10" fill="#fff" stroke="#e8d8bd"/><text x="52" y="35">whisper</text></g>
-          <!-- 집어 든 카드 -->
-          <g transform="translate(186 122)">
-            <rect x="2" y="10" width="108" height="58" rx="10" fill="#000" opacity=".08"/>
-            <rect width="108" height="58" rx="10" fill="#fff" stroke="#3fb68f" stroke-width="2.5"/>
-            <text x="54" y="36">library</text>
-          </g>
-        </g>
-        <!-- 손 표시 -->
-        <circle cx="270" cy="166" r="18" fill="#3fb68f" opacity=".18"/>
-        <circle cx="270" cy="166" r="7" fill="#3fb68f"/>
-      </svg>
+      <img class="shot" src="img/grab-and-go.webp" width="960" height="540" alt="영어 식당 게임 화면 — 곰이 외치다를 주문하고 아래에 영어 카드 세 장이 놓여 있음">
       <div class="info">
         <div class="title"><b>Grab &amp; Go!</b><span class="go">시작하기 →</span></div>
         <p class="desc">영어 식당 · 단어 기차<br>주먹 쥐면 잡고, 펴면 놓아요</p>
@@ -112,40 +87,7 @@
     </a>
 
     <a class="game" href="word-balloon.html">
-      <!-- 미리보기: 하늘의 단어 풍선 -->
-      <svg class="shot" viewBox="0 0 480 270" role="img" aria-label="단어 풍선 팡팡 미리보기 — 뜻에 맞는 영어 풍선을 손바닥으로 터뜨리는 장면">
-        <rect width="480" height="270" fill="#dcf0fb"/>
-        <g fill="#fff"><ellipse cx="78" cy="58" rx="40" ry="16"/><ellipse cx="100" cy="48" rx="24" ry="16"/><ellipse cx="408" cy="214" rx="44" ry="16"/><ellipse cx="386" cy="204" rx="24" ry="15"/></g>
-        <!-- 문제 -->
-        <g transform="translate(184 18)">
-          <rect width="112" height="40" rx="20" fill="#fff"/>
-          <text x="56" y="27" text-anchor="middle" font-family="Jua,sans-serif" font-size="20" fill="#1f1d2b">바다</text>
-        </g>
-        <!-- 풍선 -->
-        <g font-family="Jua,sans-serif" font-size="20" text-anchor="middle" fill="#1f1d2b" stroke-linecap="round">
-          <g transform="translate(118 150)">
-            <path d="M0 46 q6 18 -4 40" stroke="#9aa7b4" stroke-width="1.5" fill="none"/>
-            <ellipse cx="0" cy="0" rx="42" ry="48" fill="#ffd166"/><path d="M-5 47 h10 l-5 7z" fill="#ffd166"/>
-            <ellipse cx="-14" cy="-20" rx="8" ry="13" fill="#fff" opacity=".45"/>
-            <text y="6">brave</text>
-          </g>
-          <g transform="translate(244 128)">
-            <path d="M0 46 q-6 22 4 50" stroke="#9aa7b4" stroke-width="1.5" fill="none"/>
-            <ellipse cx="0" cy="0" rx="42" ry="48" fill="#7cc6f2"/><path d="M-5 47 h10 l-5 7z" fill="#7cc6f2"/>
-            <ellipse cx="-14" cy="-20" rx="8" ry="13" fill="#fff" opacity=".45"/>
-            <text y="6">ocean</text>
-          </g>
-          <g transform="translate(366 112)">
-            <path d="M0 46 q6 20 -2 44" stroke="#9aa7b4" stroke-width="1.5" fill="none"/>
-            <ellipse cx="0" cy="0" rx="42" ry="48" fill="#ff8a8a"/><path d="M-5 47 h10 l-5 7z" fill="#ff8a8a"/>
-            <ellipse cx="-14" cy="-20" rx="8" ry="13" fill="#fff" opacity=".45"/>
-            <text y="6">apple</text>
-          </g>
-        </g>
-        <!-- 손 표시 -->
-        <circle cx="268" cy="150" r="20" fill="#3fb68f" opacity=".2"/>
-        <circle cx="268" cy="150" r="7" fill="#3fb68f"/>
-      </svg>
+      <img class="shot" src="img/word-balloon.webp" width="960" height="540" alt="단어 풍선 팡팡 게임 화면 — 바닷속에서 영어 단어 풍선을 터뜨리는 장면">
       <div class="info">
         <div class="title"><b>단어 풍선 팡팡</b><span class="go">시작하기 →</span></div>
         <p class="desc">뜻에 맞는 풍선을 손바닥으로 터뜨려요</p>
