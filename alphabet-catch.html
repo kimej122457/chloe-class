@@ -358,7 +358,7 @@ function update(dt,now){
     for(const b of p.bubbles){ b.ph+=dt*2.4; b.in=Math.min(1,b.in+dt*4);
       if(b.st==='fall'){ const py=b.y; b.y+=b.vy*dt; const bx=p.bx+(p.shake?Math.sin(now/25)*10*U:0);
         // 바구니 입구를 위에서 아래로 지나갈 때만 받기 (옆으로 쓸고 지나가면 안 받아짐)
-        if(py+b.r*0.35<p.rim&&b.y+b.r*0.35>=p.rim&&Math.abs(b.x-bx)<p.bw*0.4) catchB(p,b);
+        if(py+b.r*0.35<p.rim&&b.y+b.r*0.35>=p.rim&&Math.abs(b.x-bx)<p.bw*0.46) catchB(p,b);
         else if(b.y>p.ground-b.r*0.3){ b.st='fade'; sfx.plop(); } }
       else if(b.st==='bounce'){ b.x+=b.vx*dt; b.y+=b.vy*dt; b.vy+=H*1.6*dt; b.a-=dt*1.4; }
       else if(b.st==='fade'){ b.a-=dt*3; b.y+=b.vy*dt*0.3; } }
@@ -418,8 +418,9 @@ function drawBoard(p,now){
 }
 function draw(now){
   drawBG();
+  for(const p of players) drawBasket(p,now);
   for(const p of players) for(const b of p.bubbles) drawBubble(p,b,now);
-  for(const p of players){ drawBoard(p,now); drawBasket(p,now); }
+  for(const p of players) drawBoard(p,now);
   if(opts.players===2){ ctx.strokeStyle='#ffffffaa'; ctx.setLineDash([22,16]); ctx.lineWidth=LW; ctx.beginPath(); ctx.moveTo(W/2,topY()+boardH()+10); ctx.lineTo(W/2,H); ctx.stroke(); ctx.setLineDash([]); }
   for(const s of parts){ ctx.globalAlpha=Math.min(1,s.life/0.4);
     if(s.kind==='ring'){ ctx.strokeStyle='#fff'; ctx.lineWidth=LW; circ(s.x,s.y,s.sz); ctx.stroke(); }
