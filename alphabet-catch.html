@@ -356,8 +356,9 @@ function update(dt,now){
     else if(p.word){ p.wordT+=dt; p.spawnIn-=dt; const alive=p.bubbles.filter(b=>b.st==='fall').length, max=opts.players===2?4:6;
       if(p.spawnIn<=0&&alive<max){ spawn(p); p.spawnIn=(alive<2?0.35:0.95)/(opts.speed*p.speedMul); } }
     for(const b of p.bubbles){ b.ph+=dt*2.4; b.in=Math.min(1,b.in+dt*4);
-      if(b.st==='fall'){ b.y+=b.vy*dt; const bx=p.bx+(p.shake?Math.sin(now/25)*10*U:0);
-        if(b.y+b.r*0.35>=p.rim&&b.y-b.r*0.6<p.rim+p.bh*0.25&&Math.abs(b.x-bx)<p.bw*0.5) catchB(p,b);
+      if(b.st==='fall'){ const py=b.y; b.y+=b.vy*dt; const bx=p.bx+(p.shake?Math.sin(now/25)*10*U:0);
+        // 바구니 입구를 위에서 아래로 지나갈 때만 받기 (옆으로 쓸고 지나가면 안 받아짐)
+        if(py+b.r*0.35<p.rim&&b.y+b.r*0.35>=p.rim&&Math.abs(b.x-bx)<p.bw*0.4) catchB(p,b);
         else if(b.y>p.ground-b.r*0.3){ b.st='fade'; sfx.plop(); } }
       else if(b.st==='bounce'){ b.x+=b.vx*dt; b.y+=b.vy*dt; b.vy+=H*1.6*dt; b.a-=dt*1.4; }
       else if(b.st==='fade'){ b.a-=dt*3; b.y+=b.vy*dt*0.3; } }
