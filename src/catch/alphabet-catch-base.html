@@ -251,7 +251,7 @@ function makeQueue(list){ const out=[]; const n=opts.time>0?Math.max(1,Math.ceil
 function makePlayer(i,n){ const p={i,x0:n===2?i*W/2:0,x1:n===2?(i+1)*W/2:W,queue:makeQueue(words),qi:-1,score:0,right:0,combo:0,best:0,miss:new Set(),bubbles:[],spawnIn:0.6,shake:0,speedMul:1,done:false,mood:0};
   layout(p); p.bx=p.tx=(p.x0+p.x1)/2; nextWord(p); return p; }
 function layout(p){ const n=opts.players; p.x0=n===2?p.i*W/2:0; p.x1=n===2?(p.i+1)*W/2:W; const pw=p.x1-p.x0;
-  p.br=Math.max(26,Math.min(56*U+6,pw*0.075,H*0.075)); p.bw=Math.max(110,Math.min(pw*0.24,250*U)); p.bh=p.bw*(ok(IMG.basket)?IMG.basket.naturalHeight/IMG.basket.naturalWidth:0.62);
+  p.br=Math.max(34,Math.min(74*U+8,pw*0.1,H*0.1)); p.bw=Math.max(110,Math.min(pw*0.24,250*U)); p.bh=p.bw*(ok(IMG.basket)?IMG.basket.naturalHeight/IMG.basket.naturalWidth:0.62);
   p.ground=H*0.965; p.rim=p.ground-p.bh*0.92; p.top=topY()+boardH()+6; }
 const topY=()=>Math.round(56*U)+16, boardH=()=>Math.max(96,Math.min(H*0.2,170*U));
 function nextWord(p){
@@ -303,8 +303,8 @@ function update(dt,now){
     p.bx+=(p.tx-p.bx)*Math.min(1,dt*16); p.shake=Math.max(0,p.shake-dt); p.pop=Math.max(0,(p.pop||0)-dt*3); p.mood=Math.max(0,p.mood-dt);
     if(phase!=='play') continue;
     if(p.clearT>0){ p.clearT-=dt; if(p.clearT<=0) nextWord(p); }
-    else if(p.word){ p.wordT+=dt; p.spawnIn-=dt; const alive=p.bubbles.filter(b=>b.st==='fall').length, max=opts.players===2?4:6;
-      if(p.spawnIn<=0&&alive<max){ spawn(p); p.spawnIn=(alive<2?0.35:0.95)/(opts.speed*p.speedMul); } }
+    else if(p.word){ p.wordT+=dt; p.spawnIn-=dt; const alive=p.bubbles.filter(b=>b.st==='fall').length, max=opts.players===2?3:4;
+      if(p.spawnIn<=0&&alive<max){ spawn(p); p.spawnIn=(alive<2?0.6:1.4)/(opts.speed*p.speedMul); } }
     for(const b of p.bubbles){ b.ph+=dt*2.4; b.in=Math.min(1,b.in+dt*4);
       if(b.st==='fall'){ const py=b.y; b.y+=b.vy*dt; const bx=p.bx+(p.shake?Math.sin(now/25)*10*U:0);
         // 바구니 입구를 위에서 아래로 지나갈 때만 받기 (옆으로 쓸고 지나가면 안 받아짐)
@@ -325,7 +325,7 @@ function drawBubble(p,b,now){
   const nd=need(p), glow=b.st==='fall'&&nd&&b.lc===nd.toLowerCase()&&hintOn(p);
   const x=b.x+Math.sin(b.ph)*4*U, y=b.y, r=b.r*(0.4+0.6*b.in)*(1+Math.sin(b.ph*1.3)*0.03);
   ctx.save(); ctx.globalAlpha=Math.max(0,b.a);
-  if(glow){ const k=0.5+0.5*Math.sin(now/140); ctx.beginPath(); ctx.arc(x,y,r*(1.28+0.12*k),0,7); ctx.fillStyle=k>0.5?'#fff27a':'#ffd23f'; ctx.fill(); ctx.lineWidth=LW*1.2; ctx.strokeStyle=INK; ctx.stroke(); }
+  if(glow){ const k=0.5+0.5*Math.sin(now/140), gr=r*(1.5+0.25*k), g=ctx.createRadialGradient(x,y,r*0.3,x,y,gr); g.addColorStop(0,'rgba(255,245,150,.95)'); g.addColorStop(0.55,'rgba(255,220,80,.55)'); g.addColorStop(1,'rgba(255,220,80,0)'); ctx.beginPath(); ctx.arc(x,y,gr,0,7); ctx.fillStyle=g; ctx.fill(); }
   const im=IMG['b'+b.col];
   if(ok(im)){ const s=r*2.12, h=s*im.naturalHeight/im.naturalWidth; ctx.drawImage(im,x-s/2,y+s/2-h,s,h); }
   else { const c=BUB[b.col], g=ctx.createRadialGradient(x-r*0.35,y-r*0.4,r*0.1,x,y,r); g.addColorStop(0,'#ffffff'); g.addColorStop(0.35,c.c); g.addColorStop(1,c.d);
