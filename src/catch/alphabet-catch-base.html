@@ -326,7 +326,7 @@ function drawBubble(p,b,now){
   ctx.save(); ctx.globalAlpha=Math.max(0,b.a);
   if(glow){ const k=0.5+0.5*Math.sin(now/140); ctx.beginPath(); ctx.arc(x,y,r*(1.28+0.12*k),0,7); ctx.fillStyle=k>0.5?'#fff27a':'#ffd23f'; ctx.fill(); ctx.lineWidth=LW*1.2; ctx.strokeStyle=INK; ctx.stroke(); }
   const im=IMG['b'+b.col];
-  if(ok(im)){ const s=r*2.12; ctx.drawImage(im,x-s/2,y-s/2,s,s); }
+  if(ok(im)){ const s=r*2.12, h=s*im.naturalHeight/im.naturalWidth; ctx.drawImage(im,x-s/2,y+s/2-h,s,h); }
   else { const c=BUB[b.col], g=ctx.createRadialGradient(x-r*0.35,y-r*0.4,r*0.1,x,y,r); g.addColorStop(0,'#ffffff'); g.addColorStop(0.35,c.c); g.addColorStop(1,c.d);
     circ(x,y,r); ctx.fillStyle=g; ctx.globalAlpha=Math.max(0,b.a)*0.92; ctx.fill(); ctx.globalAlpha=Math.max(0,b.a); ctx.lineWidth=LW; ctx.strokeStyle=INK; ctx.stroke();
     ctx.fillStyle='#ffffffcc'; ctx.beginPath(); ctx.ellipse(x-r*0.45,y-r*0.45,r*0.2,r*0.12,-0.7,0,7); ctx.fill(); circ(x+r*0.5,y+r*0.45,r*0.07); ctx.fill(); }
